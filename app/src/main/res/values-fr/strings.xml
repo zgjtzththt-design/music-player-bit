@@ -1,0 +1,142 @@
+<resources>
+    <string name="app_name">PixelBeat</string>
+    <string name="tagline_arcade">MUSIQUE PIXEL 8-BIT</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_library">Bibliothèque</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- Offline Mode -->
+    <string name="offline_mode_label">Mode Hors Ligne</string>
+    <string name="offline_mode_on_desc">Titres hors ligne uniquement</string>
+    <string name="offline_mode_off_desc">Tous les titres intégrés et importés</string>
+    <string name="badge_offline_ready">HORS LIGNE</string>
+    <string name="badge_bundled">8-BIT</string>
+    <string name="badge_local_uri">APPAREIL</string>
+    <string name="save_offline">Sauver hors ligne</string>
+    <string name="remove_offline">Retirer du cache</string>
+    <string name="saved_offline_msg">Enregistré pour écoute hors ligne</string>
+    <string name="removed_offline_msg">Retiré du cache hors ligne</string>
+    <string name="download_playlist_offline">Tout sauver hors ligne</string>
+    <string name="playlist_cached_msg">Playlist prête hors ligne</string>
+
+    <!-- Home -->
+    <string name="hero_title">Console Pixel Arcade</string>
+    <string name="hero_subtitle">Prête à jouer partout, même hors ligne</string>
+    <string name="btn_play_all">Tout lire</string>
+    <string name="btn_import_audio">Importer Audio</string>
+    <string name="section_bundled_tracks">Originaux Pixel</string>
+    <string name="section_recent_tracks">Vos Titres</string>
+    <string name="section_quick_playlists">Playlists Rapides</string>
+    <string name="tracks_count_format">%1$d titres</string>
+
+    <!-- Library -->
+    <string name="search_tracks_hint">Rechercher titres ou artistes…</string>
+    <string name="filter_all">Tout</string>
+    <string name="filter_offline">Hors ligne</string>
+    <string name="filter_imported">Importés</string>
+    <string name="filter_favorites">Favoris</string>
+    <string name="empty_library_title">Aucun titre trouvé</string>
+    <string name="empty_library_desc">Importez des fichiers audio depuis votre appareil ou changez de filtre.</string>
+    <string name="import_success_format">%1$d titre(s) importé(s)</string>
+    <string name="import_none_msg">Aucun fichier audio valide sélectionné</string>
+    <string name="add_to_playlist">Ajouter à une playlist</string>
+    <string name="delete_track">Supprimer</string>
+    <string name="track_deleted_msg">Titre supprimé de la bibliothèque</string>
+
+    <!-- Playlists -->
+    <string name="playlists_title">Playlists Personnalisées</string>
+    <string name="new_playlist">Nouvelle Playlist</string>
+    <string name="edit_playlist">Modifier Playlist</string>
+    <string name="delete_playlist">Supprimer Playlist</string>
+    <string name="playlist_name_label">Nom de la playlist</string>
+    <string name="playlist_desc_label">Description (optionnel)</string>
+    <string name="playlist_icon_label">Icône Pixel</string>
+    <string name="playlist_color_label">Couleur de carte</string>
+    <string name="btn_create">Créer</string>
+    <string name="btn_save">Enregistrer</string>
+    <string name="btn_cancel">Annuler</string>
+    <string name="btn_shuffle_play">Aléatoire</string>
+    <string name="empty_playlists_title">Aucune playlist pour l’instant</string>
+    <string name="empty_playlists_desc">Créez une playlist pour organiser vos morceaux préférés.</string>
+    <string name="empty_playlist_tracks">Playlist vide. Ajoutez des titres depuis la bibliothèque !</string>
+    <string name="add_songs">Ajouter des titres</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="remove_from_playlist">Retirer de la playlist</string>
+    <string name="added_to_playlist_msg">Ajouté à %1$s</string>
+
+    <!-- Player -->
+    <string name="now_playing">Lecture en cours</string>
+    <string name="background_ready">Lecture en arrière-plan active</string>
+    <string name="shuffle_label">Aléatoire</string>
+    <string name="repeat_label">Répéter</string>
+    <string name="sleep_timer">Minuteur</string>
+    <string name="sleep_off">Désactivé</string>
+    <string name="sleep_minutes_format">%1$d min</string>
+    <string name="sleep_remaining_format">Arrêt dans %1$d:%2$02d</string>
+    <string name="queue_title">À suivre</string>
+    <string name="cd_play">Lire</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Titre suivant</string>
+    <string name="cd_previous">Titre précédent</string>
+    <string name="cd_close_player">Réduire le lecteur</string>
+    <string name="cd_favorite">Favori</string>
+    <string name="cd_album_art">Pochette d’album</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Paramètres</string>
+    <string name="language_section">Langue de l’application</string>
+    <string name="language_desc">Changer la langue et la direction de l’interface</string>
+    <string name="offline_storage_section">Stockage Hors Ligne</string>
+    <string name="auto_cache_title">Sauvegarder auto. hors ligne à l’import</string>
+    <string name="auto_cache_desc">Conserver une copie locale privée pour écouter sans réseau</string>
+    <string name="offline_used_format">Cache utilisé : %1$s</string>
+    <string name="offline_tracks_count_format">%1$d titres prêts hors ligne</string>
+    <string name="clear_offline_cache">Vider le cache importé</string>
+    <string name="cache_cleared_msg">Cache hors ligne vidé</string>
+    <string name="notif_permission_title">Contrôles en arrière-plan</string>
+    <string name="notif_permission_desc">Autorisez les notifications pour contrôler la musique depuis l’écran verrouillé</string>
+    <string name="notif_enable_btn">Activer</string>
+    <string name="notif_enabled_badge">Activé</string>
+
+    <!-- Notification Channel -->
+    <string name="playback_channel_name">Lecture Audio</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_section">Apparence et Thème</string>
+    <string name="appearance_desc">Choisissez Clair, Sombre, Noir Pur (Noir &amp; Blanc) ou Système</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_pure_dark">Noir Pur</string>
+    <string name="cd_toggle_theme">Basculer le thème clair ou sombre</string>
+
+    <!-- Auto Local Folder Sync -->
+    <string name="auto_sync_section">Ajout auto. de musiques locales</string>
+    <string name="auto_sync_desc">Liez des dossiers pour importer automatiquement les nouveaux titres</string>
+    <string name="auto_sync_toggle_title">Analyse auto. à l’ouverture</string>
+    <string name="auto_sync_toggle_desc">Vérifier automatiquement les nouveaux fichiers audio dans vos dossiers</string>
+    <string name="add_watched_folder">Lier un dossier</string>
+    <string name="sync_folders_now">Synchroniser</string>
+    <string name="no_watched_folders">Aucun dossier lié. Liez votre dossier Musique pour importer automatiquement.</string>
+    <string name="folder_linked_msg">Dossier lié et synchronisé : %1$s</string>
+    <string name="folder_removed_msg">Dossier dissocié</string>
+    <string name="sync_up_to_date_msg">Tous les dossiers sont à jour</string>
+    <string name="syncing_folders">Analyse des dossiers locaux…</string>
+    <string name="remove_folder_cd">Retirer le dossier</string>
+
+    <!-- YouTube Downloads -->
+    <string name="yt_download_success">%1$s téléchargé dans la bibliothèque</string>
+    <string name="yt_download_multiple_success">%1$d chansons téléchargées dans la bibliothèque</string>
+    <string name="yt_download_failed">Échec du téléchargement audio</string>
+    <string name="yt_auto_download_toggle">Téléchargement auto à la lecture</string>
+    <string name="yt_select_all">Tout sélectionner</string>
+    <string name="yt_deselect_all">Tout désélectionner</string>
+    <string name="yt_download_selected">Télécharger la sélection (%1$d)</string>
+    <string name="yt_downloading_progress">Téléchargement de %1$d sur %2$d…</string>
+    <string name="yt_stream_failed">Impossible de charger le flux audio. Réessayez.</string>
+</resources>

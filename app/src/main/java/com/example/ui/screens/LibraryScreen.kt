@@ -1,0 +1,332 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ripple
+import com.example.R
+import com.example.data.local.TrackEntity
+import com.example.data.model.LibraryFilter
+import com.example.ui.MainUiState
+import com.example.ui.components.PixelButton
+import com.example.ui.components.PixelCard
+import com.example.ui.components.PixelIconButton
+import com.example.ui.components.PixelSyncIcon
+import com.example.ui.components.TrackRowCard
+import com.example.ui.components.rememberPixelRecoilState
+import com.example.ui.theme.PixelInk
+import com.example.ui.theme.PixelTheme
+import com.example.ui.theme.PureBlack
+import com.example.ui.theme.PureWhite
+
+@Composable
+fun LibraryScreen(
+    state: MainUiState,
+    onSearchChange: (String) -> Unit,
+    onFilterChange: (LibraryFilter) -> Unit,
+    onImportAudio: () -> Unit,
+    onLinkFolder: () -> Unit,
+    onSyncFoldersNow: () -> Unit,
+    onPlayTrack: (TrackEntity, List<TrackEntity>) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onToggleOffline: (TrackEntity) -> Unit,
+    onAddToPlaylist: (TrackEntity) -> Unit,
+    onDeleteTrack: (TrackEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = onSearchChange,
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.search_tracks_hint),
+                            color = colors.mutedText
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.ink)
+                    },
+                    trailingIcon = {
+                        if (state.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchChange("") }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = null, tint = colors.mutedText)
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.cyan,
+                        unfocusedBorderColor = colors.border,
+                        focusedContainerColor = colors.surfaceCard,
+                        unfocusedContainerColor = colors.surfaceCard,
+                        focusedTextColor = colors.ink,
+                        unfocusedTextColor = colors.ink
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("library_search_input")
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChipPixel(
+                    label = stringResource(R.string.filter_all),
+                    selected = state.libraryFilter == LibraryFilter.ALL,
+                    onClick = { onFilterChange(LibraryFilter.ALL) },
+                    tag = "filter_all"
+                )
+                FilterChipPixel(
+                    label = stringResource(R.string.filter_offline),
+                    selected = state.libraryFilter == LibraryFilter.OFFLINE,
+                    onClick = { onFilterChange(LibraryFilter.OFFLINE) },
+                    tag = "filter_offline"
+                )
+                FilterChipPixel(
+                    label = stringResource(R.string.filter_imported),
+                    selected = state.libraryFilter == LibraryFilter.IMPORTED,
+                    onClick = { onFilterChange(LibraryFilter.IMPORTED) },
+                    tag = "filter_imported"
+                )
+                FilterChipPixel(
+                    label = stringResource(R.string.filter_favorites),
+                    selected = state.libraryFilter == LibraryFilter.FAVORITES,
+                    onClick = { onFilterChange(LibraryFilter.FAVORITES) },
+                    tag = "filter_favorites"
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PixelButton(
+                    text = stringResource(R.string.btn_import_audio),
+                    icon = Icons.Rounded.AddCircleOutline,
+                    onClick = onImportAudio,
+                    containerColor = colors.coral,
+                    contentColor = Color.White,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("library_import_btn")
+                )
+                PixelButton(
+                    text = stringResource(R.string.add_watched_folder),
+                    icon = Icons.Rounded.CreateNewFolder,
+                    onClick = onLinkFolder,
+                    containerColor = colors.cyan,
+                    contentColor = Color.White,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("library_link_folder_btn")
+                )
+                if (state.watchedFolders.isNotEmpty()) {
+                    PixelIconButton(
+                        contentDescription = stringResource(R.string.sync_folders_now),
+                        onClick = onSyncFoldersNow,
+                        containerColor = colors.mintLight,
+                        iconTint = if (colors.isDark) colors.mint else PixelInk,
+                        size = 48.dp,
+                        modifier = Modifier.testTag("library_sync_now_btn")
+                    ) { tint ->
+                        PixelSyncIcon(tint = tint)
+                    }
+                }
+            }
+
+            if (state.isImporting || state.isSyncingFolders) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = colors.cyan,
+                        strokeWidth = 2.5.dp
+                    )
+                    Text(
+                        text = stringResource(
+                            if (state.isSyncingFolders) R.string.syncing_folders else R.string.btn_import_audio
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.mutedText
+                    )
+                }
+            }
+        }
+
+        if (state.filteredLibraryTracks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PixelCard(containerColor = colors.surfaceCard) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.folderSurface)
+                                .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LibraryMusic,
+                                contentDescription = stringResource(R.string.empty_library_title),
+                                tint = colors.ink,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.empty_library_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.ink,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = stringResource(R.string.empty_library_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.mutedText,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(state.filteredLibraryTracks, key = { it.id }) { track ->
+                    TrackRowCard(
+                        track = track,
+                        isCurrentTrack = state.currentTrack?.id == track.id,
+                        isPlaying = state.playback.isPlaying,
+                        onPlayClick = { onPlayTrack(track, state.filteredLibraryTracks) },
+                        onToggleFavorite = { onToggleFavorite(track.id) },
+                        onToggleOffline = { onToggleOffline(track) },
+                        onAddToPlaylist = { onAddToPlaylist(track) },
+                        onDeleteTrack = { onDeleteTrack(track) }
+                    )
+                }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipPixel(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String
+) {
+    val colors = PixelTheme.colors
+    val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
+    val shape = RoundedCornerShape(8.dp)
+    val chipBg = when {
+        colors.isPureDark -> if (selected) PureWhite else PureBlack
+        selected -> colors.yellow
+        else -> colors.cyanLight.copy(alpha = 0.7f)
+    }
+    val chipTextColor = when {
+        colors.isPureDark -> if (selected) PureBlack else PureWhite
+        selected -> PixelInk
+        else -> colors.ink
+    }
+    Box(
+        modifier = Modifier
+            .testTag(tag)
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            }
+            .minimumInteractiveComponentSize()
+            .clip(shape)
+            .background(chipBg)
+            .border(if (selected) 2.dp else 1.5.dp, colors.border, shape)
+            .clickable(
+                interactionSource = recoil.interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = chipTextColor
+        )
+    }
+}

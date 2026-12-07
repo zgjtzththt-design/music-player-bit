@@ -1,0 +1,132 @@
+package com.example.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.AppLanguage
+import com.example.data.model.AppThemeMode
+import com.example.data.model.RepeatModeOption
+import com.example.data.model.WatchedFolder
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.util.Locale
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "pixelbeat_prefs")
+
+class PreferencesManager(private val context: Context) {
+
+    private object Keys {
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val OFFLINE_MODE_ONLY = booleanPreferencesKey("offline_mode_only")
+        val AUTO_SAVE_OFFLINE = booleanPreferencesKey("auto_save_offline")
+        val AUTO_SYNC_FOLDERS = booleanPreferencesKey("auto_sync_folders")
+        val WATCHED_FOLDERS_JSON = stringPreferencesKey("watched_folders_json")
+        val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+        val REPEAT_MODE = stringPreferencesKey("repeat_mode")
+    }
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun defaultLanguageCode(): String {
+        val sys = Locale.getDefault().language.lowercase()
+        return when (sys) {
+            "ar", "en", "fr", "es" -> sys
+            else -> AppLanguage.ARABIC.code
+        }
+    }
+
+    val languageFlow: Flow<AppLanguage> = context.dataStore.data.map { prefs ->
+        val code = prefs[Keys.LANGUAGE_CODE] ?: defaultLanguageCode()
+        AppLanguage.fromCode(code)
+    }
+
+    val themeModeFlow: Flow<AppThemeMode> = context.dataStore.data.map { prefs ->
+        val raw = prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.name
+        runCatching { AppThemeMode.valueOf(raw) }.getOrDefault(AppThemeMode.SYSTEM)
+    }
+
+    val offlineModeOnlyFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.OFFLINE_MODE_ONLY] ?: false
+    }
+
+    val autoSaveOfflineFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.AUTO_SAVE_OFFLINE] ?: true
+    }
+
+    val autoSyncFoldersFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.AUTO_SYNC_FOLDERS] ?: true
+    }
+
+    val watchedFoldersFlow: Flow<List<WatchedFolder>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[Keys.WATCHED_FOLDERS_JSON].orEmpty()
+        if (raw.isBlank()) {
+            emptyList()
+        } else {
+            runCatching { json.decodeFromString<List<WatchedFolder>>(raw) }.getOrDefault(emptyList())
+        }
+    }
+
+    val shuffleEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.SHUFFLE_ENABLED] ?: false
+    }
+
+    val repeatModeFlow: Flow<RepeatModeOption> = context.dataStore.data.map { prefs ->
+        val raw = prefs[Keys.REPEAT_MODE] ?: RepeatModeOption.OFF.name
+        runCatching { RepeatModeOption.valueOf(raw) }.getOrDefault(RepeatModeOption.OFF)
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.LANGUAGE_CODE] = language.code }
+    }
+
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setOfflineModeOnly(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.OFFLINE_MODE_ONLY] = enabled }
+    }
+
+    suspend fun setAutoSaveOffline(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_SAVE_OFFLINE] = enabled }
+    }
+
+    suspend fun setAutoSyncFolders(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_SYNC_FOLDERS] = enabled }
+    }
+
+    suspend fun addWatchedFolder(folder: WatchedFolder) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.WATCHED_FOLDERS_JSON]?.takeIf { it.isNotBlank() }?.let {
+                runCatching { json.decodeFromString<List<WatchedFolder>>(it) }.getOrDefault(emptyList())
+            }.orEmpty()
+            val updated = (current.filterNot { it.uri == folder.uri } + folder)
+            prefs[Keys.WATCHED_FOLDERS_JSON] = json.encodeToString(updated)
+        }
+    }
+
+    suspend fun removeWatchedFolder(uri: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.WATCHED_FOLDERS_JSON]?.takeIf { it.isNotBlank() }?.let {
+                runCatching { json.decodeFromString<List<WatchedFolder>>(it) }.getOrDefault(emptyList())
+            }.orEmpty()
+            val updated = current.filterNot { it.uri == uri }
+            prefs[Keys.WATCHED_FOLDERS_JSON] = json.encodeToString(updated)
+        }
+    }
+
+    suspend fun setShuffleEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SHUFFLE_ENABLED] = enabled }
+    }
+
+    suspend fun setRepeatMode(mode: RepeatModeOption) {
+        context.dataStore.edit { it[Keys.REPEAT_MODE] = mode.name }
+    }
+}

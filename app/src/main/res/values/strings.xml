@@ -1,0 +1,142 @@
+<resources>
+    <string name="app_name">PixelBeat</string>
+    <string name="tagline_arcade">8-BIT POCKET MUSIC</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Offline Mode -->
+    <string name="offline_mode_label">Offline Mode</string>
+    <string name="offline_mode_on_desc">Showing offline-ready tracks only</string>
+    <string name="offline_mode_off_desc">All bundled &amp; imported tracks</string>
+    <string name="badge_offline_ready">OFFLINE</string>
+    <string name="badge_bundled">8-BIT</string>
+    <string name="badge_local_uri">DEVICE</string>
+    <string name="save_offline">Save Offline</string>
+    <string name="remove_offline">Remove Cache</string>
+    <string name="saved_offline_msg">Saved for offline listening</string>
+    <string name="removed_offline_msg">Removed from offline cache</string>
+    <string name="download_playlist_offline">Save All Offline</string>
+    <string name="playlist_cached_msg">Playlist ready for offline listening</string>
+
+    <!-- Home -->
+    <string name="hero_title">Pixel Arcade Deck</string>
+    <string name="hero_subtitle">Ready to play anytime, even offline</string>
+    <string name="btn_play_all">Play Mix</string>
+    <string name="btn_import_audio">Import Audio</string>
+    <string name="section_bundled_tracks">Pixel Originals</string>
+    <string name="section_recent_tracks">Your Tracks</string>
+    <string name="section_quick_playlists">Quick Playlists</string>
+    <string name="tracks_count_format">%1$d tracks</string>
+
+    <!-- Library -->
+    <string name="search_tracks_hint">Search songs or artists…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_offline">Offline Ready</string>
+    <string name="filter_imported">Imported</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="empty_library_title">No tracks match here</string>
+    <string name="empty_library_desc">Import MP3, WAV, or M4A files from your device or switch off filters.</string>
+    <string name="import_success_format">Imported %1$d audio track(s)</string>
+    <string name="import_none_msg">No playable audio files selected</string>
+    <string name="add_to_playlist">Add to Playlist</string>
+    <string name="delete_track">Delete Track</string>
+    <string name="track_deleted_msg">Track removed from library</string>
+
+    <!-- Playlists -->
+    <string name="playlists_title">Custom Playlists</string>
+    <string name="new_playlist">New Playlist</string>
+    <string name="edit_playlist">Edit Playlist</string>
+    <string name="delete_playlist">Delete Playlist</string>
+    <string name="playlist_name_label">Playlist Name</string>
+    <string name="playlist_desc_label">Description (optional)</string>
+    <string name="playlist_icon_label">Pixel Icon</string>
+    <string name="playlist_color_label">Card Color</string>
+    <string name="btn_create">Create</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_shuffle_play">Shuffle</string>
+    <string name="empty_playlists_title">No custom playlists yet</string>
+    <string name="empty_playlists_desc">Tap New Playlist to organize your favorite pixel &amp; local songs.</string>
+    <string name="empty_playlist_tracks">This playlist is empty. Add songs from your library!</string>
+    <string name="add_songs">Add Songs</string>
+    <string name="move_up">Move Up</string>
+    <string name="move_down">Move Down</string>
+    <string name="remove_from_playlist">Remove from Playlist</string>
+    <string name="added_to_playlist_msg">Added to %1$s</string>
+
+    <!-- Player -->
+    <string name="now_playing">Now Playing</string>
+    <string name="background_ready">Background Playback Active</string>
+    <string name="shuffle_label">Shuffle</string>
+    <string name="repeat_label">Repeat</string>
+    <string name="sleep_timer">Sleep Timer</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_minutes_format">%1$d min</string>
+    <string name="sleep_remaining_format">Sleep in %1$d:%2$02d</string>
+    <string name="queue_title">Up Next</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_close_player">Minimize player</string>
+    <string name="cd_favorite">Toggle favorite</string>
+    <string name="cd_album_art">Album cover artwork</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="language_section">App Language</string>
+    <string name="language_desc">Switch interface language &amp; layout direction</string>
+    <string name="offline_storage_section">Offline Vault &amp; Storage</string>
+    <string name="auto_cache_title">Auto-save imported songs offline</string>
+    <string name="auto_cache_desc">Keep a private local copy so tracks work without internet or source moves</string>
+    <string name="offline_used_format">Offline cache used: %1$s</string>
+    <string name="offline_tracks_count_format">%1$d tracks ready offline</string>
+    <string name="clear_offline_cache">Clear Imported Cache</string>
+    <string name="cache_cleared_msg">Cleared imported offline cache</string>
+    <string name="notif_permission_title">Background Media Controls</string>
+    <string name="notif_permission_desc">Allow notifications to control music from the lock screen &amp; shade</string>
+    <string name="notif_enable_btn">Enable</string>
+    <string name="notif_enabled_badge">Enabled</string>
+
+    <!-- Notification Channel -->
+    <string name="playback_channel_name">Music Playback</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_section">Appearance &amp; Theme</string>
+    <string name="appearance_desc">Choose Light, Dark, Original Dark (Black &amp; White only), or System</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_pure_dark">Original Dark</string>
+    <string name="cd_toggle_theme">Switch light or dark theme</string>
+
+    <!-- Auto Local Folder Sync -->
+    <string name="auto_sync_section">Auto-Add Local Songs</string>
+    <string name="auto_sync_desc">Link device music folders to automatically import new songs</string>
+    <string name="auto_sync_toggle_title">Auto-scan on app open</string>
+    <string name="auto_sync_toggle_desc">Automatically check linked folders for new audio files</string>
+    <string name="add_watched_folder">Link Music Folder</string>
+    <string name="sync_folders_now">Sync Folders Now</string>
+    <string name="no_watched_folders">No folders linked yet. Link your Music or Downloads folder to auto-import songs.</string>
+    <string name="folder_linked_msg">Folder linked &amp; synced: %1$s</string>
+    <string name="folder_removed_msg">Folder unlinked</string>
+    <string name="sync_up_to_date_msg">All linked folders are up to date</string>
+    <string name="syncing_folders">Scanning local folders…</string>
+    <string name="remove_folder_cd">Remove folder</string>
+
+    <!-- YouTube Downloads -->
+    <string name="yt_download_success">Downloaded %1$s to Library</string>
+    <string name="yt_download_multiple_success">Downloaded %1$d songs to Library</string>
+    <string name="yt_download_failed">Failed to download audio stream</string>
+    <string name="yt_auto_download_toggle">Auto-download when played</string>
+    <string name="yt_select_all">Select All</string>
+    <string name="yt_deselect_all">Deselect All</string>
+    <string name="yt_download_selected">Download Selected (%1$d)</string>
+    <string name="yt_downloading_progress">Downloading %1$d of %2$d…</string>
+    <string name="yt_stream_failed">Could not load audio stream. Check connection or try another track.</string>
+</resources>

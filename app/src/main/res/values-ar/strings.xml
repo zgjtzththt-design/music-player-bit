@@ -1,0 +1,142 @@
+<resources>
+    <string name="app_name">PixelBeat</string>
+    <string name="tagline_arcade">موسيقى بكسل 8-بت</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_playlists">القوائم</string>
+    <string name="nav_youtube">يوتيوب</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Offline Mode -->
+    <string name="offline_mode_label">وضع بدون إنترنت</string>
+    <string name="offline_mode_on_desc">عرض المقاطع الجاهزة أوفلاين فقط</string>
+    <string name="offline_mode_off_desc">جميع المقاطع المدمجة والمستوردة</string>
+    <string name="badge_offline_ready">أوفلاين</string>
+    <string name="badge_bundled">8-بت</string>
+    <string name="badge_local_uri">الجهاز</string>
+    <string name="save_offline">حفظ أوفلاين</string>
+    <string name="remove_offline">إزالة الحفظ</string>
+    <string name="saved_offline_msg">تم الحفظ للاستماع بدون إنترنت</string>
+    <string name="removed_offline_msg">تمت الإزالة من ذاكرة الأوفلاين</string>
+    <string name="download_playlist_offline">حفظ القائمة أوفلاين</string>
+    <string name="playlist_cached_msg">القائمة جاهزة للاستماع بدون إنترنت</string>
+
+    <!-- Home -->
+    <string name="hero_title">منصة بكسل الموسيقية</string>
+    <string name="hero_subtitle">جاهزة للتشغيل في أي وقت وحتى بدون إنترنت</string>
+    <string name="btn_play_all">تشغيل الكل</string>
+    <string name="btn_import_audio">استيراد صوتيات</string>
+    <string name="section_bundled_tracks">ألحان بكسل المدمجة</string>
+    <string name="section_recent_tracks">مقاطعك الصوتية</string>
+    <string name="section_quick_playlists">قوائم سريعة</string>
+    <string name="tracks_count_format">%1$d مقاطع</string>
+
+    <!-- Library -->
+    <string name="search_tracks_hint">ابحث عن أغنية أو فنان…</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_offline">متاح أوفلاين</string>
+    <string name="filter_imported">مستورد</string>
+    <string name="filter_favorites">المفضلة</string>
+    <string name="empty_library_title">لا توجد مقاطع مطابقة</string>
+    <string name="empty_library_desc">استورد ملفات MP3 أو WAV أو M4A من جهازك أو بدّل الفلتر.</string>
+    <string name="import_success_format">تم استيراد %1$d مقطعاً صوتياً</string>
+    <string name="import_none_msg">لم يتم اختيار ملفات صوتية صالحة</string>
+    <string name="add_to_playlist">إضافة لقائمة تشغيل</string>
+    <string name="delete_track">حذف المقطع</string>
+    <string name="track_deleted_msg">تم حذف المقطع من المكتبة</string>
+
+    <!-- Playlists -->
+    <string name="playlists_title">قوائم التشغيل المخصصة</string>
+    <string name="new_playlist">قائمة جديدة</string>
+    <string name="edit_playlist">تعديل القائمة</string>
+    <string name="delete_playlist">حذف القائمة</string>
+    <string name="playlist_name_label">اسم القائمة</string>
+    <string name="playlist_desc_label">وصف القائمة (اختياري)</string>
+    <string name="playlist_icon_label">أيقونة البكسل</string>
+    <string name="playlist_color_label">لون البطاقة</string>
+    <string name="btn_create">إنشاء</string>
+    <string name="btn_save">حفظ</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_shuffle_play">تشغيل عشوائي</string>
+    <string name="empty_playlists_title">لا توجد قوائم تشغيل بعد</string>
+    <string name="empty_playlists_desc">اضغط على قائمة جديدة لترتيب أغانيك المفضلة.</string>
+    <string name="empty_playlist_tracks">هذه القائمة فارغة. أضف مقاطع من المكتبة!</string>
+    <string name="add_songs">إضافة أغاني</string>
+    <string name="move_up">تحريك للأعلى</string>
+    <string name="move_down">تحريك للأسفل</string>
+    <string name="remove_from_playlist">إزالة من القائمة</string>
+    <string name="added_to_playlist_msg">تمت الإضافة إلى %1$s</string>
+
+    <!-- Player -->
+    <string name="now_playing">قيد التشغيل الآن</string>
+    <string name="background_ready">التشغيل في الخلفية نشط</string>
+    <string name="shuffle_label">عشوائي</string>
+    <string name="repeat_label">تكرار</string>
+    <string name="sleep_timer">مؤقت النوم</string>
+    <string name="sleep_off">إيقاف</string>
+    <string name="sleep_minutes_format">%1$d د</string>
+    <string name="sleep_remaining_format">الإيقاف بعد %1$d:%2$02d</string>
+    <string name="queue_title">التالي في القائمة</string>
+    <string name="cd_play">تشغيل</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_next">المقطع التالي</string>
+    <string name="cd_previous">المقطع السابق</string>
+    <string name="cd_close_player">تصغير المشغل</string>
+    <string name="cd_favorite">تبديل المفضلة</string>
+    <string name="cd_album_art">غلاف الألبوم</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="language_section">لغة التطبيق</string>
+    <string name="language_desc">تبديل لغة الواجهة واتجاه العرض تلقائياً</string>
+    <string name="offline_storage_section">خزنة الأوفلاين والتخزين</string>
+    <string name="auto_cache_title">حفظ الصوتيات المستوردة أوفلاين تلقائياً</string>
+    <string name="auto_cache_desc">الاحتفاظ بنسخة محلية خاصة لتعمل دائماً بدون إنترنت</string>
+    <string name="offline_used_format">المساحة المستخدمة أوفلاين: %1$s</string>
+    <string name="offline_tracks_count_format">%1$d مقطعاً جاهزاً بدون إنترنت</string>
+    <string name="clear_offline_cache">مسح ذاكرة الملفات المستوردة</string>
+    <string name="cache_cleared_msg">تم مسح ذاكرة الأوفلاين للملفات المستوردة</string>
+    <string name="notif_permission_title">عناصر التحكم في الخلفية</string>
+    <string name="notif_permission_desc">اسمح بالإشعارات للتحكم بالموسيقى من شاشة القفل وشريط الإشعارات</string>
+    <string name="notif_enable_btn">تفعيل</string>
+    <string name="notif_enabled_badge">مفعّل</string>
+
+    <!-- Notification Channel -->
+    <string name="playback_channel_name">تشغيل الموسيقى</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_section">المظهر والوضع الداكن</string>
+    <string name="appearance_desc">اختر الفاتح أو الداكن أو وضع داكن اصلي (أبيض وأسود فقط) أو النظام</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_pure_dark">وضع داكن اصلي</string>
+    <string name="cd_toggle_theme">تبديل الوضع الفاتح أو الداكن</string>
+
+    <!-- Auto Local Folder Sync -->
+    <string name="auto_sync_section">إضافة الأغاني المحلية تلقائياً</string>
+    <string name="auto_sync_desc">اربط مجلدات الموسيقى على جهازك لاستيراد الأغاني الجديدة تلقائياً</string>
+    <string name="auto_sync_toggle_title">فحص تلقائي عند فتح التطبيق</string>
+    <string name="auto_sync_toggle_desc">البحث تلقائياً عن أي ملفات صوتية جديدة داخل المجلدات المربوطة</string>
+    <string name="add_watched_folder">ربط مجلد موسيقى</string>
+    <string name="sync_folders_now">مزامنة المجلدات الآن</string>
+    <string name="no_watched_folders">لم يتم ربط مجلدات بعد. اربط مجلد الموسيقى أو التنزيلات لإضافة الأغاني تلقائياً.</string>
+    <string name="folder_linked_msg">تم ربط ومزامنة المجلد: %1$s</string>
+    <string name="folder_removed_msg">تمت إزالة ربط المجلد</string>
+    <string name="sync_up_to_date_msg">جميع المجلدات المربوطة محدّثة</string>
+    <string name="syncing_folders">جارٍ فحص المجلدات المحلية…</string>
+    <string name="remove_folder_cd">إزالة المجلد</string>
+
+    <!-- YouTube Downloads -->
+    <string name="yt_download_success">تم تنزيل %1$s إلى المكتبة بنجاح</string>
+    <string name="yt_download_multiple_success">تم تنزيل %1$d أغنية إلى المكتبة</string>
+    <string name="yt_download_failed">فشل تحميل المقطع الصوتي</string>
+    <string name="yt_auto_download_toggle">تحميل تلقائي عند التشغيل</string>
+    <string name="yt_select_all">تحديد الكل</string>
+    <string name="yt_deselect_all">إلغاء التحديد</string>
+    <string name="yt_download_selected">تحميل المحدد (%1$d)</string>
+    <string name="yt_downloading_progress">جاري التحميل %1$d من %2$d…</string>
+    <string name="yt_stream_failed">تعذر جلب البث الصوتي، جرّب أغنية أخرى أو تحقق من الاتصال</string>
+</resources>

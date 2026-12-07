@@ -1,0 +1,1092 @@
+package com.example.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.data.local.TrackEntity
+import com.example.data.model.TrackSourceType
+import com.example.ui.theme.PixelBadgeTextStyle
+import com.example.ui.theme.PixelInk
+import com.example.ui.theme.PixelTheme
+import com.example.ui.theme.PixelTimerTextStyle
+import com.example.ui.theme.PureBlack
+import com.example.ui.theme.PureWhite
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.math.sin
+
+fun pureMonochromeColorFilter(): ColorFilter {
+    val contrast = 5.5f
+    val translate = (-0.5f * contrast + 0.5f) * 255f
+    val lumR = 0.299f * contrast
+    val lumG = 0.587f * contrast
+    val lumB = 0.114f * contrast
+    return ColorFilter.colorMatrix(
+        ColorMatrix(
+            floatArrayOf(
+                lumR, lumG, lumB, 0f, translate,
+                lumR, lumG, lumB, 0f, translate,
+                lumR, lumG, lumB, 0f, translate,
+                0f, 0f, 0f, 1f, 0f
+            )
+        )
+    )
+}
+
+data class PixelRecoilState(
+    val interactionSource: MutableInteractionSource,
+    val scale: Float,
+    val pressDepth: Float
+)
+
+@Composable
+fun rememberPixelRecoilState(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.92f
+): PixelRecoilState {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scaleAnim = remember { Animatable(1f) }
+    val depthAnim = remember { Animatable(0f) }
+    var wasPressed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isPressed, enabled, pressedScale) {
+        if (isPressed && enabled) {
+            wasPressed = true
+            coroutineScope {
+                launch { scaleAnim.animateTo(pressedScale, tween(durationMillis = 65)) }
+                launch { depthAnim.animateTo(1f, tween(durationMillis = 65)) }
+            }
+        } else if (wasPressed) {
+            wasPressed = false
+            if (scaleAnim.value > pressedScale + 0.02f) {
+                coroutineScope {
+                    launch { scaleAnim.animateTo(pressedScale, tween(durationMillis = 55)) }
+                    launch { depthAnim.animateTo(1f, tween(durationMillis = 55)) }
+                }
+            }
+            coroutineScope {
+                launch {
+                    scaleAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(
+                            dampingRatio = 0.42f,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    )
+                }
+                launch {
+                    depthAnim.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.48f,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    return PixelRecoilState(
+        interactionSource = interactionSource,
+        scale = scaleAnim.value,
+        pressDepth = depthAnim.value
+    )
+}
+
+@Composable
+fun Modifier.pixelAtmosphericBackground(): Modifier {
+    val colors = PixelTheme.colors
+    if (colors.isPureDark) {
+        return this.background(PureBlack)
+    }
+    val gridDotColor = if (colors.isDark) {
+        colors.cyan.copy(alpha = 0.055f)
+    } else {
+        colors.cyan.copy(alpha = 0.07f)
+    }
+    return this
+        .background(
+            Brush.verticalGradient(
+                colors = listOf(
+                    colors.skyBgGlow,
+                    colors.skyBg,
+                    colors.skyBg
+                )
+            )
+        )
+        .drawBehind {
+            val step = 28.dp.toPx()
+            val radius = 1.3.dp.toPx()
+            var y = step / 2f
+            while (y < size.height) {
+                var x = step / 2f
+                while (x < size.width) {
+                    drawCircle(
+                        color = gridDotColor,
+                        radius = radius,
+                        center = Offset(x, y)
+                    )
+                    x += step
+                }
+                y += step
+            }
+        }
+}
+
+@Composable
+fun PixelCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = PixelTheme.colors.surfaceCard,
+    shadowColor: Color = PixelTheme.colors.shadow,
+    borderColor: Color = PixelTheme.colors.border,
+    shadowOffset: Dp = 4.dp,
+    borderWidth: Dp = 2.dp,
+    shape: Shape = RoundedCornerShape(12.dp),
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(12.dp),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val recoil = rememberPixelRecoilState(enabled = onClick != null, pressedScale = 0.965f)
+    val translation = if (onClick != null) shadowOffset * (0.85f * recoil.pressDepth) else 0.dp
+    val scaleVal = if (onClick != null) recoil.scale else 1f
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scaleVal
+                scaleY = scaleVal
+            }
+            .padding(end = shadowOffset, bottom = shadowOffset)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = shadowOffset, y = shadowOffset)
+                .clip(shape)
+                .background(shadowColor)
+        )
+        val clickMod = if (onClick != null) {
+            Modifier.clickable(
+                interactionSource = recoil.interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
+        } else {
+            Modifier
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = translation, y = translation)
+                .clip(shape)
+                .background(containerColor)
+                .border(borderWidth, borderColor, shape)
+                .then(clickMod)
+                .padding(contentPadding),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun PixelButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    containerColor: Color = PixelTheme.colors.cyan,
+    contentColor: Color = Color.White,
+    enabled: Boolean = true
+) {
+    val colors = PixelTheme.colors
+    val recoil = rememberPixelRecoilState(enabled = enabled, pressedScale = 0.93f)
+    val shadowOffset = 3.dp
+    val pressOffset = shadowOffset * recoil.pressDepth
+    val shape = RoundedCornerShape(10.dp)
+    val effectiveBg = when {
+        colors.isPureDark && !enabled -> PureBlack
+        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
+        colors.isPureDark -> PureWhite
+        enabled -> containerColor
+        else -> containerColor.copy(alpha = 0.42f)
+    }
+    val effectiveContentColor = when {
+        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        else -> contentColor
+    }
+    val effectiveBorderColor = when {
+        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        else -> colors.border
+    }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            }
+            .padding(end = shadowOffset, bottom = shadowOffset)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = shadowOffset, y = shadowOffset)
+                .clip(shape)
+                .background(colors.shadow)
+        )
+        Row(
+            modifier = Modifier
+                .offset(x = pressOffset, y = pressOffset)
+                .minimumInteractiveComponentSize()
+                .height(48.dp)
+                .clip(shape)
+                .background(effectiveBg)
+                .border(2.dp, effectiveBorderColor, shape)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = recoil.interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick
+                )
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = effectiveContentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                text = text,
+                color = effectiveContentColor,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun PixelIconButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = PixelTheme.colors.surfaceCard,
+    iconTint: Color = PixelTheme.colors.ink,
+    size: Dp = 48.dp,
+    icon: ImageVector? = null,
+    iconContent: @Composable ((tint: Color) -> Unit)? = null
+) {
+    val colors = PixelTheme.colors
+    val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.89f)
+    val shape = RoundedCornerShape(10.dp)
+    val shadowOffset = 3.dp
+    val pressOffset = shadowOffset * recoil.pressDepth
+    val effectiveBg = when {
+        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
+        colors.isPureDark -> PureWhite
+        else -> containerColor
+    }
+    val effectiveTint = when {
+        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        else -> iconTint
+    }
+    val effectiveBorder = when {
+        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        else -> colors.border
+    }
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            }
+            .padding(end = shadowOffset, bottom = shadowOffset)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .offset(x = shadowOffset, y = shadowOffset)
+                .clip(shape)
+                .background(colors.shadow)
+        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .offset(x = pressOffset, y = pressOffset)
+                .clip(shape)
+                .background(effectiveBg)
+                .border(2.dp, effectiveBorder, shape)
+                .clickable(
+                    interactionSource = recoil.interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(modifier = Modifier.size(size * 0.52f), contentAlignment = Alignment.Center) {
+                if (iconContent != null) {
+                    iconContent(effectiveTint)
+                } else if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = effectiveTint,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PixelActionIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    pressedScale: Float = 0.84f,
+    content: @Composable () -> Unit
+) {
+    val recoil = rememberPixelRecoilState(enabled = enabled, pressedScale = pressedScale)
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = recoil.interactionSource,
+        modifier = modifier.graphicsLayer {
+            scaleX = recoil.scale
+            scaleY = recoil.scale
+        },
+        content = content
+    )
+}
+
+@Composable
+fun PixelBadge(
+    text: String,
+    containerColor: Color,
+    contentColor: Color = PixelTheme.colors.ink,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    val shape = RoundedCornerShape(6.dp)
+    val effectiveBg = when {
+        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
+        colors.isPureDark -> PureWhite
+        else -> containerColor
+    }
+    val effectiveText = when {
+        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        else -> contentColor
+    }
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(effectiveBg)
+            .border(1.5.dp, colors.border, shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = PixelBadgeTextStyle,
+            color = effectiveText,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun PixelArtwork(
+    track: TrackEntity?,
+    modifier: Modifier = Modifier,
+    size: Dp = 54.dp,
+    isPlaying: Boolean = false
+) {
+    val colors = PixelTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    val bundledId = resolveBundledCoverDrawable(track?.bundledCoverResName)
+    val coverModel: Any? = track?.coverArtPath?.let { path ->
+        when {
+            path.startsWith("http://") || path.startsWith("https://") -> path
+            else -> File(path).takeIf { it.exists() }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(colors.coverBg)
+            .border(2.dp, colors.border, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            coverModel != null -> {
+                AsyncImage(
+                    model = coverModel,
+                    contentDescription = stringResource(R.string.cd_album_art),
+                    contentScale = ContentScale.Crop,
+                    colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            bundledId != null -> {
+                Image(
+                    painter = painterResource(id = bundledId),
+                    contentDescription = stringResource(R.string.cd_album_art),
+                    contentScale = ContentScale.Crop,
+                    colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            else -> {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val radius = this.size.minDimension / 2f
+                    drawCircle(
+                        color = colors.coverRing,
+                        radius = radius * 0.72f
+                    )
+                    drawCircle(
+                        color = colors.coverBg,
+                        radius = radius * 0.56f
+                    )
+                    drawCircle(
+                        color = colors.coverRing,
+                        radius = radius * 0.42f,
+                        style = Stroke(width = if (colors.isPureDark) 2.dp.toPx() else radius * 0.14f)
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = stringResource(R.string.cd_album_art),
+                    tint = colors.coverCenter,
+                    modifier = Modifier.size(size * 0.42f)
+                )
+            }
+        }
+
+        if (isPlaying) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(if (colors.isPureDark) PureBlack else Color.Black.copy(alpha = 0.34f)),
+                contentAlignment = Alignment.Center
+            ) {
+                PixelEqualizerBars(
+                    isPlaying = true,
+                    barCount = 4,
+                    modifier = Modifier.size(size * 0.55f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PixelEqualizerBars(
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+    barCount: Int = 5
+) {
+    val colors = PixelTheme.colors
+    val transition = rememberInfiniteTransition(label = "pixel_eq")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "eq_phase"
+    )
+    val barColors = if (colors.isPureDark) {
+        listOf(PureWhite)
+    } else {
+        listOf(colors.cyan, colors.coral, colors.yellow, colors.mint, colors.cyan)
+    }
+
+    Canvas(modifier = modifier) {
+        val totalBars = barCount.coerceAtLeast(3)
+        val gap = size.width * 0.08f
+        val barWidth = (size.width - gap * (totalBars - 1)) / totalBars
+        val blockCount = 6
+        val blockGap = size.height * 0.06f
+        val blockHeight = (size.height - blockGap * (blockCount - 1)) / blockCount
+
+        for (i in 0 until totalBars) {
+            val activeBlocks = if (isPlaying) {
+                val wave = (sin(phase + i * 1.15f) + 1f) * 0.5f
+                (2 + (wave * (blockCount - 1)).toInt()).coerceIn(1, blockCount)
+            } else {
+                1 + (i % 2)
+            }
+            val color = barColors[i % barColors.size]
+            val x = i * (barWidth + gap)
+            for (b in 0 until activeBlocks) {
+                val y = size.height - (b + 1) * blockHeight - b * blockGap
+                drawRect(
+                    color = color,
+                    topLeft = Offset(x, y),
+                    size = Size(barWidth, blockHeight)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun OfflineModeTogglePill(
+    offlineModeOnly: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
+    val shape = RoundedCornerShape(20.dp)
+    val bgColor = when {
+        colors.isPureDark -> if (offlineModeOnly) PureWhite else PureBlack
+        offlineModeOnly -> colors.mintLight
+        else -> colors.surfaceCard
+    }
+    val fgColor = when {
+        colors.isPureDark -> if (offlineModeOnly) PureBlack else PureWhite
+        else -> colors.ink
+    }
+    val dotColor = when {
+        colors.isPureDark -> fgColor
+        offlineModeOnly -> colors.mint
+        else -> colors.mutedText
+    }
+    val borderColor = when {
+        colors.isPureDark -> PureWhite
+        offlineModeOnly -> colors.mint
+        else -> colors.border
+    }
+
+    Row(
+        modifier = modifier
+            .testTag("offline_mode_toggle")
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            }
+            .minimumInteractiveComponentSize()
+            .clip(shape)
+            .background(bgColor)
+            .border(1.8.dp, borderColor, shape)
+            .clickable(
+                interactionSource = recoil.interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onToggle
+            )
+            .padding(horizontal = 11.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (offlineModeOnly) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+            contentDescription = stringResource(R.string.offline_mode_label),
+            tint = dotColor,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.offline_mode_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = fgColor,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun TrackRowCard(
+    track: TrackEntity,
+    isCurrentTrack: Boolean,
+    isPlaying: Boolean,
+    onPlayClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleOffline: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onDeleteTrack: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    PixelCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("track_card_${track.id}"),
+        containerColor = when {
+            colors.isPureDark -> PureBlack
+            isCurrentTrack -> colors.cyanLight
+            else -> colors.surfaceCard
+        },
+        borderColor = if (isCurrentTrack) colors.cyan else colors.border,
+        borderWidth = if (colors.isPureDark && isCurrentTrack) 3.dp else 2.dp,
+        onClick = onPlayClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PixelArtwork(
+                track = track,
+                size = 54.dp,
+                isPlaying = isCurrentTrack && isPlaying
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = formatDurationMs(track.durationMs),
+                        style = PixelTimerTextStyle,
+                        color = colors.ink
+                    )
+                    if (track.sourceType == TrackSourceType.BUNDLED) {
+                        PixelBadge(
+                            text = stringResource(R.string.badge_bundled),
+                            containerColor = colors.yellowLight,
+                            contentColor = when {
+                                colors.isPureDark -> PureBlack
+                                colors.isDark -> colors.yellow
+                                else -> PixelInk
+                            }
+                        )
+                    }
+                    if (track.isOfflineAvailable) {
+                        PixelBadge(
+                            text = stringResource(R.string.badge_offline_ready),
+                            containerColor = colors.mintLight,
+                            contentColor = when {
+                                colors.isPureDark -> PureBlack
+                                colors.isDark -> colors.mint
+                                else -> PixelInk
+                            }
+                        )
+                    }
+                }
+            }
+
+            PixelActionIconButton(
+                onClick = onToggleFavorite,
+                modifier = Modifier.testTag("favorite_btn_${track.id}")
+            ) {
+                Icon(
+                    imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(R.string.cd_favorite),
+                    tint = if (track.isFavorite) colors.coral else colors.mutedText
+                )
+            }
+
+            Box {
+                PixelActionIconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.testTag("track_menu_${track.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.add_to_playlist),
+                        tint = colors.ink
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = colors.surfaceCard
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.add_to_playlist), color = colors.ink) },
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = colors.cyan)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onAddToPlaylist()
+                        }
+                    )
+                    if (track.sourceType == TrackSourceType.IMPORTED) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (track.isOfflineAvailable) {
+                                        stringResource(R.string.remove_offline)
+                                    } else {
+                                        stringResource(R.string.save_offline)
+                                    },
+                                    color = colors.ink
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (track.isOfflineAvailable) Icons.Rounded.CloudDone else Icons.Outlined.CloudDownload,
+                                    contentDescription = null,
+                                    tint = colors.mint
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onToggleOffline()
+                            }
+                        )
+                        if (onDeleteTrack != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete_track), color = colors.coral) },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = colors.coral)
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onDeleteTrack()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PixelSeekBar(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    val currentOnFinish by rememberUpdatedState(onValueChangeFinished)
+    val currentRange by rememberUpdatedState(valueRange)
+    var isDragging by remember { mutableStateOf(false) }
+
+    val start = valueRange.start
+    val end = valueRange.endInclusive
+    val span = (end - start).coerceAtLeast(1f)
+    val fraction = ((value - start) / span).coerceIn(0f, 1f)
+
+    fun mapOffsetToValue(xPx: Float, widthPx: Float): Float {
+        if (widthPx <= 0f) return currentRange.start
+        val raw = (xPx / widthPx).coerceIn(0f, 1f)
+        val norm = if (isRtl) 1f - raw else raw
+        val rangeSpan = (currentRange.endInclusive - currentRange.start).coerceAtLeast(1f)
+        return currentRange.start + norm * rangeSpan
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .height(48.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = value.coerceIn(start, end),
+                    range = valueRange
+                )
+            }
+            .pointerInput(isRtl) {
+                detectTapGestures { offset ->
+                    currentOnChange(mapOffsetToValue(offset.x, size.width.toFloat()))
+                    currentOnFinish()
+                }
+            }
+            .pointerInput(isRtl) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        isDragging = true
+                        currentOnChange(mapOffsetToValue(offset.x, size.width.toFloat()))
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        currentOnChange(mapOffsetToValue(change.position.x, size.width.toFloat()))
+                    },
+                    onDragEnd = {
+                        isDragging = false
+                        currentOnFinish()
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        currentOnFinish()
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+        ) {
+            val shadowPx = 2.dp.toPx()
+            val borderPx = 2.dp.toPx()
+            val trackH = 14.dp.toPx()
+            val trackLeft = 6.dp.toPx()
+            val trackRight = (size.width - 6.dp.toPx()).coerceAtLeast(trackLeft + 10f)
+            val trackW = trackRight - trackLeft
+            val trackTop = (size.height - trackH) / 2f
+
+            // Hard pixel drop shadow under the bar
+            drawRect(
+                color = colors.shadow,
+                topLeft = Offset(trackLeft + shadowPx, trackTop + shadowPx),
+                size = Size(trackW, trackH)
+            )
+
+            // Pixel bar background
+            drawRect(
+                color = colors.surfaceCard,
+                topLeft = Offset(trackLeft, trackTop),
+                size = Size(trackW, trackH)
+            )
+
+            // Inner segmented pixel meter blocks
+            val innerPad = 3.dp.toPx()
+            val innerLeft = trackLeft + innerPad
+            val innerTop = trackTop + innerPad
+            val innerW = (trackW - innerPad * 2f).coerceAtLeast(4f)
+            val innerH = (trackH - innerPad * 2f).coerceAtLeast(4f)
+
+            val desiredBlockW = 6.dp.toPx()
+            val blockGap = 2.dp.toPx()
+            val blockCount = ((innerW + blockGap) / (desiredBlockW + blockGap))
+                .toInt()
+                .coerceAtLeast(8)
+            val step = (innerW + blockGap) / blockCount
+            val blockW = (step - blockGap).coerceAtLeast(2f)
+            val activeCount = if (fraction <= 0f) {
+                0
+            } else {
+                kotlin.math.ceil(fraction * blockCount).toInt().coerceIn(1, blockCount)
+            }
+
+            for (i in 0 until blockCount) {
+                val visualIndex = if (isRtl) (blockCount - 1 - i) else i
+                val x = innerLeft + visualIndex * step
+                val blockColor = when {
+                    colors.isPureDark -> if (i < activeCount) PureWhite else PureBlack
+                    i >= activeCount -> colors.surfaceTint
+                    i == activeCount - 1 -> colors.yellow
+                    i % 2 == 0 -> colors.cyan
+                    else -> colors.mint
+                }
+                drawRect(
+                    color = blockColor,
+                    topLeft = Offset(x, innerTop),
+                    size = Size(blockW, innerH)
+                )
+            }
+
+            // Crisp pixel border around track
+            drawRect(
+                color = colors.border,
+                topLeft = Offset(trackLeft, trackTop),
+                size = Size(trackW, trackH),
+                style = Stroke(width = borderPx)
+            )
+
+            // Pixel playhead thumb block
+            val thumbW = if (isDragging) 18.dp.toPx() else 14.dp.toPx()
+            val thumbH = if (isDragging) 26.dp.toPx() else 22.dp.toPx()
+            val rawThumbCenter = if (isRtl) {
+                trackRight - fraction * trackW
+            } else {
+                trackLeft + fraction * trackW
+            }
+            val thumbLeft = (rawThumbCenter - thumbW / 2f)
+                .coerceIn(0f, (size.width - thumbW).coerceAtLeast(0f))
+            val thumbTop = (size.height - thumbH) / 2f
+
+            // Thumb drop shadow
+            drawRect(
+                color = colors.shadow,
+                topLeft = Offset(thumbLeft + shadowPx, thumbTop + shadowPx),
+                size = Size(thumbW, thumbH)
+            )
+            // Thumb face
+            drawRect(
+                color = if (colors.isPureDark) PureWhite else colors.coral,
+                topLeft = Offset(thumbLeft, thumbTop),
+                size = Size(thumbW, thumbH)
+            )
+            // Crisp top-left pixel glint inside thumb
+            val glintSize = 3.dp.toPx()
+            drawRect(
+                color = if (colors.isPureDark) PureBlack else Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(thumbLeft + 3.dp.toPx(), thumbTop + 3.dp.toPx()),
+                size = Size(glintSize, glintSize)
+            )
+            // Thumb border
+            drawRect(
+                color = if (colors.isPureDark) PureBlack else colors.border,
+                topLeft = Offset(thumbLeft, thumbTop),
+                size = Size(thumbW, thumbH),
+                style = Stroke(width = borderPx)
+            )
+        }
+    }
+}
+
+@Composable
+fun PixelMiniProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val clamped = progress.coerceIn(0f, 1f)
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .background(colors.creamSurface)
+            .padding(horizontal = 2.dp, vertical = 1.dp)
+    ) {
+        val desiredBlockW = 5.dp.toPx()
+        val gap = 2.dp.toPx()
+        val blockCount = ((size.width + gap) / (desiredBlockW + gap)).toInt().coerceAtLeast(8)
+        val step = (size.width + gap) / blockCount
+        val blockW = (step - gap).coerceAtLeast(2f)
+        val activeCount = if (clamped <= 0f) {
+            0
+        } else {
+            kotlin.math.ceil(clamped * blockCount).toInt().coerceIn(1, blockCount)
+        }
+
+        for (i in 0 until blockCount) {
+            val visualIdx = if (isRtl) (blockCount - 1 - i) else i
+            val x = visualIdx * step
+            val blockColor = when {
+                colors.isPureDark -> if (i < activeCount) PureWhite else PureBlack
+                i >= activeCount -> colors.surfaceTint
+                i == activeCount - 1 -> colors.coral
+                else -> colors.cyan
+            }
+            drawRect(
+                color = blockColor,
+                topLeft = Offset(x, 0f),
+                size = Size(blockW, size.height)
+            )
+        }
+    }
+}
