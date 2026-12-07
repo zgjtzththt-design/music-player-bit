@@ -100,5 +100,6 @@ val DarkAccentColors = listOf(
 val PureBlack = Color(0xFF000000)
 val PureWhite = Color(0xFFFFFFFF)
 
-val PureDarkCardColors = listOf(PureBlack, PureBlack, PureBlack, PureBlack, PureBlack)
-val PureDarkAccentColors = listOf(PureBlack, PureBlack, PureBlack, PureBlack, PureBlack)
+val PureDarkCardColors = List(5) { PureBlack }
+val PureDarkAccentColors = List(5) { PureBlack }
+

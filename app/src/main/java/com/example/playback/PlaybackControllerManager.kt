@@ -4,10 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.ContextCompat
-import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -19,11 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -51,9 +46,6 @@ class PlaybackControllerManager(private val context: Context) {
     private val _state = MutableStateFlow(PlaybackUiState())
     val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
 
-    private val _playbackErrors = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val playbackErrors: SharedFlow<String> = _playbackErrors.asSharedFlow()
-
     private var positionPollingJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var pendingAction: ((MediaController) -> Unit)? = null
@@ -77,12 +69,6 @@ class PlaybackControllerManager(private val context: Context) {
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
-            syncFromPlayer()
-        }
-
-        override fun onPlayerError(error: PlaybackException) {
-            Log.e("PlaybackController", "Playback error: ${error.errorCodeName}", error)
-            _playbackErrors.tryEmit(error.errorCodeName)
             syncFromPlayer()
         }
     }
@@ -302,8 +288,6 @@ class PlaybackControllerManager(private val context: Context) {
         }
 
         val artUri: Uri? = when {
-            !coverArtPath.isNullOrBlank() && (coverArtPath.startsWith("http://") || coverArtPath.startsWith("https://")) ->
-                Uri.parse(coverArtPath)
             !coverArtPath.isNullOrBlank() && File(coverArtPath).exists() -> Uri.fromFile(File(coverArtPath))
             !bundledCoverResName.isNullOrBlank() ->
                 Uri.parse("android.resource://${context.packageName}/drawable/$bundledCoverResName")

@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.pixelbeat.kxmpzq"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1.0"
+    versionCode = 1
+    versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -59,7 +59,6 @@ android {
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
-    isCoreLibraryDesugaringEnabled = true
   }
   buildFeatures {
     compose = true
@@ -112,10 +111,6 @@ dependencies {
   implementation(libs.androidx.media3.session)
   implementation(libs.androidx.media3.common)
   implementation(libs.kotlinx.serialization.json)
-  implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.0")
-  implementation("com.squareup.okhttp3:okhttp:4.12.0")
-  implementation("androidx.media3:media3-exoplayer:1.4.1")
-  coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Uncomment to use Firestore:

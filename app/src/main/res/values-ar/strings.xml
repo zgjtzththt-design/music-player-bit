@@ -6,7 +6,6 @@
     <string name="nav_home">الرئيسية</string>
     <string name="nav_library">المكتبة</string>
     <string name="nav_playlists">القوائم</string>
-    <string name="nav_youtube">يوتيوب</string>
     <string name="nav_settings">الإعدادات</string>
 
     <!-- Offline Mode -->
@@ -128,15 +127,4 @@
     <string name="sync_up_to_date_msg">جميع المجلدات المربوطة محدّثة</string>
     <string name="syncing_folders">جارٍ فحص المجلدات المحلية…</string>
     <string name="remove_folder_cd">إزالة المجلد</string>
-
-    <!-- YouTube Downloads -->
-    <string name="yt_download_success">تم تنزيل %1$s إلى المكتبة بنجاح</string>
-    <string name="yt_download_multiple_success">تم تنزيل %1$d أغنية إلى المكتبة</string>
-    <string name="yt_download_failed">فشل تحميل المقطع الصوتي</string>
-    <string name="yt_auto_download_toggle">تحميل تلقائي عند التشغيل</string>
-    <string name="yt_select_all">تحديد الكل</string>
-    <string name="yt_deselect_all">إلغاء التحديد</string>
-    <string name="yt_download_selected">تحميل المحدد (%1$d)</string>
-    <string name="yt_downloading_progress">جاري التحميل %1$d من %2$d…</string>
-    <string name="yt_stream_failed">تعذر جلب البث الصوتي، جرّب أغنية أخرى أو تحقق من الاتصال</string>
 </resources>

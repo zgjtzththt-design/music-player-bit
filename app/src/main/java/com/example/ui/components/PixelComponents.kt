@@ -362,14 +362,13 @@ fun PixelButton(
 
 @Composable
 fun PixelIconButton(
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = PixelTheme.colors.surfaceCard,
     iconTint: Color = PixelTheme.colors.ink,
-    size: Dp = 48.dp,
-    icon: ImageVector? = null,
-    iconContent: @Composable ((tint: Color) -> Unit)? = null
+    size: Dp = 48.dp
 ) {
     val colors = PixelTheme.colors
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.89f)
@@ -418,18 +417,12 @@ fun PixelIconButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Box(modifier = Modifier.size(size * 0.52f), contentAlignment = Alignment.Center) {
-                if (iconContent != null) {
-                    iconContent(effectiveTint)
-                } else if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = effectiveTint,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = effectiveTint,
+                modifier = Modifier.size(size * 0.5f)
+            )
         }
     }
 }
@@ -500,12 +493,7 @@ fun PixelArtwork(
     val colors = PixelTheme.colors
     val shape = RoundedCornerShape(10.dp)
     val bundledId = resolveBundledCoverDrawable(track?.bundledCoverResName)
-    val coverModel: Any? = track?.coverArtPath?.let { path ->
-        when {
-            path.startsWith("http://") || path.startsWith("https://") -> path
-            else -> File(path).takeIf { it.exists() }
-        }
-    }
+    val coverFile = track?.coverArtPath?.let { File(it) }?.takeIf { it.exists() }
 
     Box(
         modifier = modifier
@@ -516,9 +504,9 @@ fun PixelArtwork(
         contentAlignment = Alignment.Center
     ) {
         when {
-            coverModel != null -> {
+            coverFile != null -> {
                 AsyncImage(
-                    model = coverModel,
+                    model = coverFile,
                     contentDescription = stringResource(R.string.cd_album_art),
                     contentScale = ContentScale.Crop,
                     colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,

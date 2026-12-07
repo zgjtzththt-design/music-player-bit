@@ -16,7 +16,3 @@ data class PlaylistDetailRoute(val playlistId: Long)
 
 @Serializable
 object SettingsRoute
-
-@Serializable
-object YouTubeSearchRoute
-

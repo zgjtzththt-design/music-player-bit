@@ -71,7 +71,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import com.example.ui.components.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -131,14 +130,12 @@ import com.example.ui.navigation.LibraryRoute
 import com.example.ui.navigation.PlaylistDetailRoute
 import com.example.ui.navigation.PlaylistsRoute
 import com.example.ui.navigation.SettingsRoute
-import com.example.ui.navigation.YouTubeSearchRoute
 import com.example.ui.screens.FullPlayerScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.PlaylistDetailScreen
 import com.example.ui.screens.PlaylistsScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.screens.YouTubeSearchScreen
 import com.example.ui.theme.PixelBeatTheme
 import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.isThemeDark
@@ -178,7 +175,8 @@ class MainActivity : ComponentActivity() {
 private data class TopNavItem(
     val route: Any,
     val labelRes: Int,
-    val iconContent: @Composable (tint: Color) -> Unit,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
     val tag: String
 )
 
@@ -293,11 +291,10 @@ fun PixelBeatRootApp(
 
         val topNavItems = remember {
             listOf(
-                TopNavItem(HomeRoute, R.string.nav_home, { tint -> PixelHomeIcon(tint = tint, modifier = Modifier.size(20.dp)) }, "nav_home"),
-                TopNavItem(LibraryRoute, R.string.nav_library, { tint -> PixelLibraryIcon(tint = tint, modifier = Modifier.size(20.dp)) }, "nav_library"),
-                TopNavItem(PlaylistsRoute, R.string.nav_playlists, { tint -> PixelPlaylistsIcon(tint = tint, modifier = Modifier.size(20.dp)) }, "nav_playlists"),
-                TopNavItem(YouTubeSearchRoute, R.string.nav_youtube, { tint -> PixelYouTubeIcon(tint = tint, modifier = Modifier.size(20.dp)) }, "nav_youtube"),
-                TopNavItem(SettingsRoute, R.string.nav_settings, { tint -> PixelSettingsIcon(tint = tint, modifier = Modifier.size(20.dp)) }, "nav_settings")
+                TopNavItem(HomeRoute, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+                TopNavItem(LibraryRoute, R.string.nav_library, Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, "nav_library"),
+                TopNavItem(PlaylistsRoute, R.string.nav_playlists, Icons.AutoMirrored.Rounded.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic, "nav_playlists"),
+                TopNavItem(SettingsRoute, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
             )
         }
 
@@ -334,7 +331,6 @@ fun PixelBeatRootApp(
                                 is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
                                 is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true ||
                                     currentDestination?.hasRoute<PlaylistDetailRoute>() == true
-                                is YouTubeSearchRoute -> currentDestination?.hasRoute<YouTubeSearchRoute>() == true
                                 is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
                                 else -> false
                             }
@@ -342,18 +338,10 @@ fun PixelBeatRootApp(
                                 selected = selected,
                                 onClick = { navigateTop(item.route) },
                                 icon = {
-                                    Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                                        val iconColor = if (selected) {
-                                            when {
-                                                colors.isPureDark -> colors.onAccent
-                                                colors.isDark -> colors.cyan
-                                                else -> colors.ink
-                                            }
-                                        } else {
-                                            colors.mutedText
-                                        }
-                                        item.iconContent(iconColor)
-                                    }
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = stringResource(item.labelRes)
+                                    )
                                 },
                                 label = {
                                     Text(
@@ -413,7 +401,6 @@ fun PixelBeatRootApp(
                                     is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
                                     is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true ||
                                         currentDestination?.hasRoute<PlaylistDetailRoute>() == true
-                                    is YouTubeSearchRoute -> currentDestination?.hasRoute<YouTubeSearchRoute>() == true
                                     is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
                                     else -> false
                                 }
@@ -421,7 +408,8 @@ fun PixelBeatRootApp(
                                     id = item.tag,
                                     label = stringResource(item.labelRes),
                                     selected = selected,
-                                    iconContent = item.iconContent,
+                                    selectedIcon = item.selectedIcon,
+                                    unselectedIcon = item.unselectedIcon,
                                     testTag = item.tag,
                                     onClick = { navigateTop(item.route) }
                                 )
@@ -590,12 +578,6 @@ fun PixelBeatRootApp(
                                     onRemoveTrack = { trackId ->
                                         viewModel.removeTrackFromPlaylist(route.playlistId, trackId)
                                     }
-                                )
-                            }
-
-                            composable<YouTubeSearchRoute> {
-                                YouTubeSearchScreen(
-                                    mainViewModel = viewModel
                                 )
                             }
 

@@ -6,7 +6,6 @@
     <string name="nav_home">Inicio</string>
     <string name="nav_library">Biblioteca</string>
     <string name="nav_playlists">Listas</string>
-    <string name="nav_youtube">YouTube</string>
     <string name="nav_settings">Ajustes</string>
 
     <!-- Offline Mode -->
@@ -128,15 +127,4 @@
     <string name="sync_up_to_date_msg">Las carpetas vinculadas están al día</string>
     <string name="syncing_folders">Escaneando carpetas locales…</string>
     <string name="remove_folder_cd">Quitar carpeta</string>
-
-    <!-- YouTube Downloads -->
-    <string name="yt_download_success">Descargado %1$s a la Biblioteca</string>
-    <string name="yt_download_multiple_success">Descargadas %1$d canciones a la Biblioteca</string>
-    <string name="yt_download_failed">Error al descargar el audio</string>
-    <string name="yt_auto_download_toggle">Descarga automática al reproducir</string>
-    <string name="yt_select_all">Seleccionar todo</string>
-    <string name="yt_deselect_all">Deseleccionar</string>
-    <string name="yt_download_selected">Descargar selección (%1$d)</string>
-    <string name="yt_downloading_progress">Descargando %1$d de %2$d…</string>
-    <string name="yt_stream_failed">No se pudo cargar el audio. Intenta con otra canción.</string>
 </resources>

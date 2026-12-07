@@ -57,7 +57,8 @@ data class DockNavItem(
     val id: String,
     val label: String,
     val selected: Boolean,
-    val iconContent: @Composable (tint: Color) -> Unit,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
     val testTag: String,
     val onClick: () -> Unit
 )
@@ -233,17 +234,17 @@ private fun PixelDockTabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
+        Icon(
+            imageVector = if (item.selected) item.selectedIcon else item.unselectedIcon,
+            contentDescription = item.label,
+            tint = tintColor,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            item.iconContent(tintColor)
-        }
+                }
+        )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.label,

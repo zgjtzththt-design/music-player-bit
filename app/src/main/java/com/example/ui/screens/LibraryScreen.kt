@@ -52,7 +52,6 @@ import com.example.ui.MainUiState
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
 import com.example.ui.components.PixelIconButton
-import com.example.ui.components.PixelSyncIcon
 import com.example.ui.components.TrackRowCard
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.theme.PixelInk
@@ -184,15 +183,14 @@ fun LibraryScreen(
                 )
                 if (state.watchedFolders.isNotEmpty()) {
                     PixelIconButton(
+                        icon = Icons.Rounded.Sync,
                         contentDescription = stringResource(R.string.sync_folders_now),
                         onClick = onSyncFoldersNow,
                         containerColor = colors.mintLight,
                         iconTint = if (colors.isDark) colors.mint else PixelInk,
                         size = 48.dp,
                         modifier = Modifier.testTag("library_sync_now_btn")
-                    ) { tint ->
-                        PixelSyncIcon(tint = tint)
-                    }
+                    )
                 }
             }
 

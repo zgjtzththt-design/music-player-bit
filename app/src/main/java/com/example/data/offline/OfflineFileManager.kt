@@ -4,13 +4,10 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.example.data.repository.YouTubeStreamConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 
 data class ExtractedAudioMetadata(
     val title: String,
@@ -113,88 +110,6 @@ class OfflineFileManager(private val context: Context) {
                 } else {
                     targetFile.delete()
                     null
-                }
-            }.getOrNull()
-        }
-
-    suspend fun downloadUrlToOfflineFile(streamUrl: String, trackId: String): Pair<String, Long>? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val client = YouTubeStreamConfig.sharedOkHttpClient.newBuilder()
-                    .connectTimeout(30, TimeUnit.SECONDS)
-                    .readTimeout(120, TimeUnit.SECONDS)
-                    .build()
-                val requestUa = YouTubeStreamConfig.userAgentForUrl(streamUrl)
-                    ?: YouTubeStreamConfig.STREAM_HTTP_USER_AGENT
-                val request = Request.Builder()
-                    .url(streamUrl)
-                    .header("User-Agent", requestUa)
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@runCatching null
-                    val contentType = response.header("Content-Type").orEmpty().lowercase()
-                    if (contentType.contains("text/html") ||
-                        contentType.contains("text/plain") ||
-                        contentType.contains("application/json") ||
-                        contentType.contains("mpegurl")
-                    ) {
-                        return@runCatching null
-                    }
-                    val ext = when {
-                        contentType.contains("webm") -> "webm"
-                        contentType.contains("ogg") || contentType.contains("opus") -> "ogg"
-                        contentType.contains("mpeg") || contentType.contains("mp3") -> "mp3"
-                        else -> "m4a"
-                    }
-                    val tempFile = File(offlineDir, "$trackId.$ext.tmp")
-                    val targetFile = File(offlineDir, "$trackId.$ext")
-                    response.body?.byteStream()?.use { input ->
-                        FileOutputStream(tempFile).use { output ->
-                            input.copyTo(output, bufferSize = 32 * 1024)
-                        }
-                    } ?: return@runCatching null
-
-                    if (tempFile.exists() && tempFile.length() > 0L) {
-                        if (targetFile.exists()) targetFile.delete()
-                        if (tempFile.renameTo(targetFile) && targetFile.exists()) {
-                            targetFile.absolutePath to targetFile.length()
-                        } else {
-                            tempFile.delete()
-                            null
-                        }
-                    } else {
-                        tempFile.delete()
-                        null
-                    }
-                }
-            }.getOrNull()
-        }
-
-    suspend fun downloadCoverArtFromUrl(imageUrl: String, trackId: String): String? =
-        withContext(Dispatchers.IO) {
-            if (imageUrl.isBlank()) return@withContext null
-            runCatching {
-                val client = YouTubeStreamConfig.sharedOkHttpClient
-                val request = Request.Builder()
-                    .url(imageUrl)
-                    .header("User-Agent", YouTubeStreamConfig.STREAM_HTTP_USER_AGENT)
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@runCatching null
-
-                    val artFile = File(artDir, "$trackId.jpg")
-                    response.body?.byteStream()?.use { input ->
-                        FileOutputStream(artFile).use { output ->
-                            input.copyTo(output)
-                        }
-                    } ?: return@runCatching null
-
-                    if (artFile.exists() && artFile.length() > 0L) {
-                        artFile.absolutePath
-                    } else {
-                        artFile.delete()
-                        null
-                    }
                 }
             }.getOrNull()
         }

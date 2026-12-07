@@ -207,7 +207,10 @@ private val PixelPureDarkColorScheme = darkColorScheme(
     outline = PureWhite,
     outlineVariant = PureWhite,
     error = PureWhite,
-    onError = PureBlack
+    onError = PureBlack,
+    inverseSurface = PureWhite,
+    inverseOnSurface = PureBlack,
+    inversePrimary = PureBlack
 )
 
 val PixelShapes = Shapes(

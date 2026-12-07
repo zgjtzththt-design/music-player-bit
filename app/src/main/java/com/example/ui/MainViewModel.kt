@@ -16,8 +16,6 @@ import com.example.data.model.PlaylistWithTracks
 import com.example.data.model.RepeatModeOption
 import com.example.data.model.TrackSourceType
 import com.example.data.model.WatchedFolder
-import com.example.data.repository.YouTubeMusicRepository
-import com.example.data.repository.YouTubeSong
 import com.example.playback.PlaybackUiState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,9 +26,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
 
 data class UiMessageEvent(
     @StringRes val resId: Int,
@@ -74,7 +70,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val isImportingFlow = MutableStateFlow(false)
     private val isSyncingFoldersFlow = MutableStateFlow(false)
     private val offlineBytesFlow = MutableStateFlow(0L)
-    private val transientTracksFlow = MutableStateFlow<Map<String, TrackEntity>>(emptyMap())
 
     private val _events = MutableSharedFlow<UiMessageEvent>()
     val events: SharedFlow<UiMessageEvent> = _events.asSharedFlow()
@@ -118,20 +113,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         FilterBundle(query, filter, importing, syncing, bytes)
     }
 
-    private val trackSourcesFlow = combine(
-        repository.allTracks,
-        transientTracksFlow
-    ) { allTracks, transientTracks ->
-        allTracks to transientTracks
-    }
-
     val uiState: StateFlow<MainUiState> = combine(
-        trackSourcesFlow,
+        repository.allTracks,
         repository.playlistsWithTracks,
         playbackManager.state,
         prefsBundleFlow,
         filterBundleFlow
-    ) { (allTracks, transientTracks), playlists, playback, prefsBundle, filterBundle ->
+    ) { allTracks, playlists, playback, prefsBundle, filterBundle ->
         val visibleTracks = if (prefsBundle.offlineOnly) {
             allTracks.filter { it.isOfflineAvailable }
         } else {
@@ -153,7 +141,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             matchesFilter && matchesQuery
         }
 
-        val trackById = transientTracks + allTracks.associateBy { it.id }
+        val trackById = allTracks.associateBy { it.id }
         val currentTrack = playback.currentTrackId?.let { trackById[it] }
         val queueTracks = playback.queueTrackIds.mapNotNull { trackById[it] }
 
@@ -196,11 +184,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 playbackManager.setRepeatMode(mode)
             }
         }
-        viewModelScope.launch {
-            playbackManager.playbackErrors.collect {
-                _events.emit(UiMessageEvent(R.string.yt_stream_failed))
-            }
-        }
     }
 
     private fun refreshOfflineBytes() {
@@ -218,151 +201,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val idx = activeList.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
         if (activeList.isNotEmpty()) {
             playbackManager.playTracks(activeList, startIndex = idx)
-        }
-    }
-
-    fun ytTrackId(url: String): String {
-        val videoId = YouTubeMusicRepository.extractVideoId(url)
-        return if (videoId != null) {
-            "yt_$videoId"
-        } else {
-            "yt_${url.hashCode().toString().replace("-", "n")}"
-        }
-    }
-
-    suspend fun searchYouTubeSongs(query: String): List<YouTubeSong> =
-        repository.searchSongs(query)
-
-    suspend fun resolveYouTubeStreamUrl(videoUrl: String): String? {
-        val url = repository.getAudioStreamUrl(videoUrl)
-        if (url == null) {
-            _events.emit(UiMessageEvent(R.string.yt_stream_failed))
-        }
-        return url
-    }
-
-    fun playYouTubeSong(song: YouTubeSong, streamUrl: String, autoDownloadOffline: Boolean = true) {
-        val trackId = ytTrackId(song.url)
-        val existingOffline = uiState.value.allTracks.firstOrNull {
-            it.id == trackId &&
-                it.isOfflineAvailable &&
-                !it.offlineFilePath.isNullOrBlank() &&
-                File(it.offlineFilePath).exists()
-        }
-        if (existingOffline != null) {
-            playbackManager.playTracks(listOf(existingOffline), startIndex = 0)
-            return
-        }
-
-        val track = TrackEntity(
-            id = trackId,
-            title = song.title,
-            artist = song.uploader,
-            album = "YouTube",
-            durationMs = song.duration * 1000L,
-            sourceType = TrackSourceType.IMPORTED,
-            sourceUri = streamUrl,
-            coverArtPath = song.thumbnailUrl,
-            isOfflineAvailable = false,
-            fileSizeBytes = 0L,
-            addedAt = System.currentTimeMillis()
-        )
-        transientTracksFlow.update { it + (trackId to track) }
-        playbackManager.playTracks(listOf(track), startIndex = 0)
-
-        if (autoDownloadOffline) {
-            viewModelScope.launch {
-                runCatching {
-                    val saved = repository.saveYouTubeTrack(song, streamUrl, downloadOffline = true)
-                    refreshOfflineBytes()
-                    if (saved.isOfflineAvailable) {
-                        _events.emit(UiMessageEvent(R.string.yt_download_success, formatArg = song.title))
-                    } else {
-                        _events.emit(UiMessageEvent(R.string.yt_download_failed))
-                    }
-                }.onFailure {
-                    _events.emit(UiMessageEvent(R.string.yt_download_failed))
-                }
-            }
-        }
-    }
-
-    fun downloadYouTubeSong(
-        song: YouTubeSong,
-        streamUrl: String? = null,
-        onFinished: ((Boolean) -> Unit)? = null
-    ) {
-        viewModelScope.launch {
-            try {
-                val trackId = ytTrackId(song.url)
-                val existingOffline = uiState.value.allTracks.firstOrNull {
-                    it.id == trackId &&
-                        it.isOfflineAvailable &&
-                        !it.offlineFilePath.isNullOrBlank() &&
-                        File(it.offlineFilePath).exists()
-                }
-                if (existingOffline != null) {
-                    onFinished?.invoke(true)
-                    return@launch
-                }
-
-                val realStreamUrl = streamUrl ?: repository.getAudioStreamUrl(song.url)
-                if (realStreamUrl == null) {
-                    onFinished?.invoke(false)
-                    _events.emit(UiMessageEvent(R.string.yt_download_failed))
-                    return@launch
-                }
-                val saved = repository.saveYouTubeTrack(song, realStreamUrl, downloadOffline = true)
-                refreshOfflineBytes()
-                val success = saved.isOfflineAvailable
-                onFinished?.invoke(success)
-                if (success) {
-                    _events.emit(UiMessageEvent(R.string.yt_download_success, formatArg = song.title))
-                } else {
-                    _events.emit(UiMessageEvent(R.string.yt_download_failed))
-                }
-            } catch (e: Exception) {
-                onFinished?.invoke(false)
-                _events.emit(UiMessageEvent(R.string.yt_download_failed))
-            }
-        }
-    }
-
-    fun downloadMultipleYouTubeSongs(
-        songs: List<YouTubeSong>,
-        onProgress: (completed: Int, total: Int) -> Unit,
-        onFinished: (successCount: Int) -> Unit
-    ) {
-        viewModelScope.launch {
-            var successCount = 0
-            songs.forEachIndexed { index, song ->
-                try {
-                    val trackId = ytTrackId(song.url)
-                    val existingOffline = uiState.value.allTracks.firstOrNull {
-                        it.id == trackId &&
-                            it.isOfflineAvailable &&
-                            !it.offlineFilePath.isNullOrBlank() &&
-                            File(it.offlineFilePath).exists()
-                    }
-                    if (existingOffline != null) {
-                        successCount++
-                    } else {
-                        val stream = repository.getAudioStreamUrl(song.url)
-                        if (stream != null) {
-                            val saved = repository.saveYouTubeTrack(song, stream, downloadOffline = true)
-                            if (saved.isOfflineAvailable) successCount++
-                        }
-                    }
-                } catch (_: Exception) {}
-                onProgress(index + 1, songs.size)
-            }
-            refreshOfflineBytes()
-            onFinished(successCount)
-            if (successCount > 0) {
-                _events.emit(UiMessageEvent(R.string.yt_download_multiple_success, formatInt = successCount))
-            } else if (songs.isNotEmpty()) {
-                _events.emit(UiMessageEvent(R.string.yt_download_failed))
-            }
         }
     }
 
