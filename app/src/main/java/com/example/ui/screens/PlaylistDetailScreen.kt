@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -139,6 +146,17 @@ fun PlaylistDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        val isPlaylistPlaying = isPlaying && tracks.any { it.id == currentTrackId }
+                        val headerBounceTransition = rememberInfiniteTransition(label = "pl_header_bounce")
+                        val headerFloat by headerBounceTransition.animateFloat(
+                            initialValue = 0f,
+                            targetValue = if (isPlaylistPlaying) -3f else 0f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 560),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "pl_header_float"
+                        )
                         Box(
                             modifier = Modifier
                                 .size(56.dp)
@@ -151,7 +169,11 @@ fun PlaylistDetailScreen(
                                 type = playlistIconForIndex(playlist.pixelIconIndex),
                                 contentDescription = null,
                                 tint = colors.ink,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .graphicsLayer {
+                                        translationY = headerFloat
+                                    }
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -264,7 +286,7 @@ fun PlaylistDetailScreen(
         } else {
             itemsIndexed(tracks, key = { _, item -> item.id }) { index, track ->
                 val isCurrent = currentTrackId == track.id
-                PixelEntranceBox(index = index) {
+                PixelEntranceBox(index = index, modifier = Modifier.animateItem()) {
                     PixelCard(
                         containerColor = when {
                             colors.isPureDark -> PureBlack

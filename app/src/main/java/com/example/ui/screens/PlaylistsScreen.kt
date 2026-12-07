@@ -1,5 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -80,63 +87,72 @@ fun PlaylistsScreen(
             )
         }
 
-        if (state.playlists.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                PixelCard(containerColor = colors.surfaceCard) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(76.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.folderSurface)
-                                .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+        AnimatedContent(
+            targetState = state.playlists.isEmpty(),
+            transitionSpec = {
+                (fadeIn(tween(220)) + scaleIn(animationSpec = tween(220), initialScale = 0.96f))
+                    .togetherWith(fadeOut(tween(160)) + scaleOut(animationSpec = tween(160), targetScale = 0.96f))
+            },
+            modifier = Modifier.weight(1f),
+            label = "playlists_empty_vs_grid"
+        ) { isEmpty ->
+            if (isEmpty) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PixelCard(containerColor = colors.surfaceCard) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            PixelIcon(
-                                type = PixelIconType.FOLDER_OPEN,
-                                contentDescription = stringResource(R.string.empty_playlists_title),
-                                tint = colors.ink,
-                                modifier = Modifier.size(36.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.folderSurface)
+                                    .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.FOLDER_OPEN,
+                                    contentDescription = stringResource(R.string.empty_playlists_title),
+                                    tint = colors.ink,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.empty_playlists_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.ink,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = stringResource(R.string.empty_playlists_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.mutedText,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.empty_playlists_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.ink,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = stringResource(R.string.empty_playlists_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.mutedText,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
-            }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 164.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                itemsIndexed(state.playlists, key = { _, it -> it.playlist.id }) { idx, item ->
-                    val cardBg = colors.cardColors[item.playlist.colorIndex.mod(colors.cardColors.size)]
-                    PixelEntranceBox(index = idx) {
-                        PixelCard(
-                            containerColor = cardBg,
-                            onClick = { onOpenPlaylist(item.playlist.id) },
-                            modifier = Modifier.testTag("playlist_card_${item.playlist.id}")
-                        ) {
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 164.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    itemsIndexed(state.playlists, key = { _, it -> it.playlist.id }) { idx, item ->
+                        val cardBg = colors.cardColors[item.playlist.colorIndex.mod(colors.cardColors.size)]
+                        PixelEntranceBox(index = idx, modifier = Modifier.animateItem()) {
+                            PixelCard(
+                                containerColor = cardBg,
+                                onClick = { onOpenPlaylist(item.playlist.id) },
+                                modifier = Modifier.testTag("playlist_card_${item.playlist.id}")
+                            ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -219,6 +235,7 @@ fun PlaylistsScreen(
                     }
                     }
                 }
+            }
             }
         }
     }

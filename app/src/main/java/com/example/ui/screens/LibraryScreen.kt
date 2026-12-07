@@ -1,5 +1,19 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +41,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +53,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.ripple
 import com.example.R
 import com.example.data.local.TrackEntity
 import com.example.data.model.LibraryFilter
@@ -44,6 +60,7 @@ import com.example.ui.MainUiState
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
 import com.example.ui.components.PixelEntranceBox
+import com.example.ui.components.PixelEqualizerBars
 import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
 import com.example.ui.components.PixelIconType
@@ -199,19 +216,34 @@ fun LibraryScreen(
                 }
             }
 
-            if (state.isImporting || state.isSyncingFolders) {
+            AnimatedVisibility(
+                visible = state.isImporting || state.isSyncingFolders || state.isScanningDeviceAudio,
+                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    PixelEqualizerBars(
+                        isPlaying = true,
+                        barCount = 4,
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(14.dp)
+                    )
                     CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                         color = colors.cyan,
-                        strokeWidth = 2.5.dp
+                        strokeWidth = 2.dp
                     )
                     Text(
                         text = stringResource(
-                            if (state.isSyncingFolders) R.string.syncing_folders else R.string.btn_import_audio
+                            when {
+                                state.isScanningDeviceAudio -> R.string.scanning_device_audio
+                                state.isSyncingFolders -> R.string.syncing_folders
+                                else -> R.string.btn_import_audio
+                            }
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.mutedText
@@ -220,70 +252,80 @@ fun LibraryScreen(
             }
         }
 
-        if (state.filteredLibraryTracks.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                PixelCard(containerColor = colors.surfaceCard) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(76.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.folderSurface)
-                                .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+        AnimatedContent(
+            targetState = state.filteredLibraryTracks.isEmpty(),
+            transitionSpec = {
+                (fadeIn(tween(220)) + scaleIn(animationSpec = tween(220), initialScale = 0.96f))
+                    .togetherWith(fadeOut(tween(160)) + scaleOut(animationSpec = tween(160), targetScale = 0.96f))
+            },
+            modifier = Modifier.weight(1f),
+            label = "library_empty_vs_list"
+        ) { isEmpty ->
+            if (isEmpty) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PixelCard(containerColor = colors.surfaceCard) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            PixelIcon(
-                                type = PixelIconType.LIBRARY,
-                                contentDescription = stringResource(R.string.empty_library_title),
-                                tint = colors.ink,
-                                modifier = Modifier.size(36.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(76.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.folderSurface)
+                                    .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.LIBRARY,
+                                    contentDescription = stringResource(R.string.empty_library_title),
+                                    tint = colors.ink,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.empty_library_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.ink,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = stringResource(R.string.empty_library_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.mutedText,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.empty_library_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.ink,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = stringResource(R.string.empty_library_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.mutedText,
-                            textAlign = TextAlign.Center
-                        )
                     }
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                itemsIndexed(state.filteredLibraryTracks, key = { _, it -> it.id }) { idx, track ->
-                    PixelEntranceBox(index = idx) {
-                        TrackRowCard(
-                            track = track,
-                            isCurrentTrack = state.currentTrack?.id == track.id,
-                            isPlaying = state.playback.isPlaying,
-                            onPlayClick = { onPlayTrack(track, state.filteredLibraryTracks) },
-                            onToggleFavorite = { onToggleFavorite(track.id) },
-                            onToggleOffline = { onToggleOffline(track) },
-                            onAddToPlaylist = { onAddToPlaylist(track) },
-                            onDeleteTrack = { onDeleteTrack(track) }
-                        )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    itemsIndexed(state.filteredLibraryTracks, key = { _, it -> it.id }) { idx, track ->
+                        PixelEntranceBox(index = idx, modifier = Modifier.animateItem()) {
+                            TrackRowCard(
+                                track = track,
+                                isCurrentTrack = state.currentTrack?.id == track.id,
+                                isPlaying = state.playback.isPlaying,
+                                onPlayClick = { onPlayTrack(track, state.filteredLibraryTracks) },
+                                onToggleFavorite = { onToggleFavorite(track.id) },
+                                onToggleOffline = { onToggleOffline(track) },
+                                onAddToPlaylist = { onAddToPlaylist(track) },
+                                onDeleteTrack = { onDeleteTrack(track) }
+                            )
+                        }
                     }
+                    item { Spacer(modifier = Modifier.height(12.dp)) }
                 }
-                item { Spacer(modifier = Modifier.height(12.dp)) }
             }
         }
     }
@@ -299,22 +341,29 @@ private fun FilterChipPixel(
     val colors = PixelTheme.colors
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
     val shape = RoundedCornerShape(8.dp)
-    val chipBg = when {
+    val targetBg = when {
         colors.isPureDark -> if (selected) PureWhite else PureBlack
         selected -> colors.yellow
         else -> colors.cyanLight.copy(alpha = 0.7f)
     }
-    val chipTextColor = when {
+    val targetText = when {
         colors.isPureDark -> if (selected) PureBlack else PureWhite
         selected -> PixelInk
         else -> colors.ink
     }
+    val chipBg by animateColorAsState(targetValue = targetBg, animationSpec = tween(200), label = "chip_bg")
+    val chipTextColor by animateColorAsState(targetValue = targetText, animationSpec = tween(200), label = "chip_fg")
+    val selectedPop by animateFloatAsState(
+        targetValue = if (selected) 1.04f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "chip_pop"
+    )
     Box(
         modifier = Modifier
             .testTag(tag)
             .graphicsLayer {
-                scaleX = recoil.scale
-                scaleY = recoil.scale
+                scaleX = recoil.scale * selectedPop
+                scaleY = recoil.scale * selectedPop
             }
             .minimumInteractiveComponentSize()
             .clip(shape)

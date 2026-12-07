@@ -772,8 +772,20 @@ fun PixelBeatRootApp(
 
             AnimatedVisibility(
                 visible = isFullPlayerOpen && state.currentTrack != null,
-                enter = slideInVertically(initialOffsetY = { it }),
-                exit = slideOutVertically(targetOffsetY = { it })
+                enter = slideInVertically(
+                    animationSpec = androidx.compose.animation.core.spring(
+                        dampingRatio = 0.84f,
+                        stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+                    ),
+                    initialOffsetY = { it }
+                ) + fadeIn(tween(220)) + scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                ),
+                exit = slideOutVertically(
+                    animationSpec = tween(240, easing = FastOutSlowInEasing),
+                    targetOffsetY = { it }
+                ) + fadeOut(tween(180))
             ) {
                 state.currentTrack?.let { activeTrack ->
                     FullPlayerScreen(

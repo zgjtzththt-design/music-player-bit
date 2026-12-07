@@ -86,8 +86,8 @@ fun MiniPlayerContent(
             AnimatedContent(
                 targetState = track,
                 transitionSpec = {
-                    (slideInVertically(tween(200)) { it / 2 } + fadeIn(tween(180)))
-                        .togetherWith(slideOutVertically(tween(150)) { -it / 2 } + fadeOut(tween(140)))
+                    (slideInVertically(tween(220)) { it / 2 } + fadeIn(tween(200)) + androidx.compose.animation.scaleIn(initialScale = 0.95f, animationSpec = tween(220)))
+                        .togetherWith(slideOutVertically(tween(160)) { -it / 2 } + fadeOut(tween(140)))
                 },
                 modifier = Modifier.weight(1f),
                 label = "mini_track_switch"

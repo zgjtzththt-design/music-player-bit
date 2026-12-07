@@ -5,8 +5,16 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -458,15 +466,17 @@ fun SettingsScreen(
                                     val selected = state.language == lang
                                     val shape = RoundedCornerShape(8.dp)
                                     val langRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.92f)
-                                    val langBg = when {
+                                    val targetLangBg = when {
                                         colors.isPureDark -> if (selected) PureWhite else PureBlack
                                         selected -> colors.cyanLight
                                         else -> colors.surfaceCard
                                     }
-                                    val langFg = when {
+                                    val targetLangFg = when {
                                         colors.isPureDark -> if (selected) PureBlack else PureWhite
                                         else -> colors.ink
                                     }
+                                    val langBg by animateColorAsState(targetLangBg, tween(200), label = "lang_bg")
+                                    val langFg by animateColorAsState(targetLangFg, tween(200), label = "lang_fg")
                                     Row(
                                         modifier = Modifier
                                             .weight(1f)
@@ -497,7 +507,11 @@ fun SettingsScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             color = langFg
                                         )
-                                        if (selected) {
+                                        AnimatedVisibility(
+                                            visible = selected,
+                                            enter = scaleIn(initialScale = 0.5f, animationSpec = tween(180)) + fadeIn(tween(150)),
+                                            exit = scaleOut(targetScale = 0.5f, animationSpec = tween(120)) + fadeOut(tween(100))
+                                        ) {
                                             PixelIcon(
                                                 type = PixelIconType.CHECK_CIRCLE,
                                                 contentDescription = null,
@@ -739,17 +753,26 @@ private fun ThemeOptionChip(
         colors.isPureDark -> if (selected) PureBlack else PureWhite
         else -> colors.ink
     }
-    val iconTint = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite
-        selected -> colors.cyan
-        else -> colors.mutedText
-    }
+    val chipIconTint by animateColorAsState(
+        targetValue = when {
+            colors.isPureDark -> if (selected) PureBlack else PureWhite
+            selected -> colors.cyan
+            else -> colors.mutedText
+        },
+        animationSpec = tween(180),
+        label = "theme_chip_icon"
+    )
+    val selectedPop by animateFloatAsState(
+        targetValue = if (selected) 1.03f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "theme_chip_pop"
+    )
     Column(
         modifier = modifier
             .testTag(tag)
             .graphicsLayer {
-                scaleX = recoil.scale
-                scaleY = recoil.scale
+                scaleX = recoil.scale * selectedPop
+                scaleY = recoil.scale * selectedPop
             }
             .minimumInteractiveComponentSize()
             .clip(shape)
@@ -771,7 +794,7 @@ private fun ThemeOptionChip(
         PixelIcon(
             type = icon,
             contentDescription = label,
-            tint = iconTint,
+            tint = chipIconTint,
             modifier = Modifier.size(20.dp)
         )
         Text(

@@ -218,18 +218,28 @@ fun Modifier.pixelAtmosphericBackground(): Modifier {
     if (colors.isPureDark) {
         return this.background(PureBlack)
     }
+    val animSkyGlow by animateColorAsState(
+        targetValue = colors.skyBgGlow,
+        animationSpec = tween(durationMillis = 360),
+        label = "bg_sky_glow"
+    )
+    val animSkyBg by animateColorAsState(
+        targetValue = colors.skyBg,
+        animationSpec = tween(durationMillis = 360),
+        label = "bg_sky"
+    )
     val gridDotColor = if (colors.isDark) {
         colors.cyan.copy(alpha = 0.055f)
     } else {
-        colors.cyan.copy(alpha = 0.07f)
+        colors.cyan.copy(alpha = 0.075f)
     }
     return this
         .background(
             Brush.verticalGradient(
                 colors = listOf(
-                    colors.skyBgGlow,
-                    colors.skyBg,
-                    colors.skyBg
+                    animSkyGlow,
+                    animSkyBg,
+                    animSkyBg
                 )
             )
         )
@@ -268,6 +278,16 @@ fun PixelCard(
     val recoil = rememberPixelRecoilState(enabled = onClick != null, pressedScale = 0.965f)
     val translation = if (onClick != null) shadowOffset * (0.85f * recoil.pressDepth) else 0.dp
     val scaleVal = if (onClick != null) recoil.scale else 1f
+    val animContainerColor by animateColorAsState(
+        targetValue = containerColor,
+        animationSpec = tween(durationMillis = 240),
+        label = "card_bg"
+    )
+    val animBorderColor by animateColorAsState(
+        targetValue = borderColor,
+        animationSpec = tween(durationMillis = 240),
+        label = "card_border"
+    )
 
     Box(
         modifier = modifier
@@ -299,8 +319,8 @@ fun PixelCard(
                 .fillMaxWidth()
                 .offset(x = translation, y = translation)
                 .clip(shape)
-                .background(containerColor)
-                .border(borderWidth, borderColor, shape)
+                .background(animContainerColor)
+                .border(borderWidth, animBorderColor, shape)
                 .then(clickMod)
                 .padding(contentPadding),
             content = content

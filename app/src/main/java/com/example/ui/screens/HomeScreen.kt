@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,17 +23,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -70,12 +77,38 @@ fun HomeScreen(
     val bundled = state.visibleTracks.filter { it.sourceType == TrackSourceType.BUNDLED }
     val imported = state.visibleTracks.filter { it.sourceType == TrackSourceType.IMPORTED }
 
+    val (heroScale, badgeFloatY) = if (state.playback.isPlaying) {
+        val heroMotion = rememberInfiniteTransition(label = "home_hero_motion")
+        val heroScaleAnim by heroMotion.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.045f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "home_hero_scale"
+        )
+        val badgeFloatAnim by heroMotion.animateFloat(
+            initialValue = -2f,
+            targetValue = 2f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "home_badge_float"
+        )
+        heroScaleAnim to badgeFloatAnim
+    } else {
+        1f to 0f
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
+            PixelEntranceBox(index = 0) {
             PixelCard(
                 containerColor = colors.surfaceCard,
                 contentPadding = PaddingValues(0.dp)
@@ -85,13 +118,19 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(176.dp)
+                            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.img_hero_pixel_arcade_1796560329046),
                             contentDescription = stringResource(R.string.hero_title),
                             contentScale = ContentScale.Crop,
                             colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = heroScale
+                                    scaleY = heroScale
+                                }
                         )
                         Box(
                             modifier = Modifier
@@ -143,7 +182,10 @@ fun HomeScreen(
                             PixelBadge(
                                 text = stringResource(R.string.tagline_arcade),
                                 containerColor = colors.yellow,
-                                contentColor = if (colors.isPureDark) PureBlack else PixelInk
+                                contentColor = if (colors.isPureDark) PureBlack else PixelInk,
+                                modifier = Modifier.graphicsLayer {
+                                    translationY = badgeFloatY
+                                }
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -190,6 +232,7 @@ fun HomeScreen(
                     }
                 }
             }
+            }
         }
 
         if (state.playlists.isNotEmpty()) {
@@ -203,11 +246,13 @@ fun HomeScreen(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(state.playlists, key = { it.playlist.id }) { item ->
-                            QuickPlaylistCard(
-                                item = item,
-                                onClick = { onOpenPlaylist(item.playlist.id) }
-                            )
+                        itemsIndexed(state.playlists, key = { _, it -> it.playlist.id }) { idx, item ->
+                            PixelEntranceBox(index = idx, modifier = Modifier.animateItem()) {
+                                QuickPlaylistCard(
+                                    item = item,
+                                    onClick = { onOpenPlaylist(item.playlist.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -223,7 +268,7 @@ fun HomeScreen(
                 )
             }
             itemsIndexed(imported.take(5), key = { _, it -> "imp_${it.id}" }) { idx, track ->
-                PixelEntranceBox(index = idx) {
+                PixelEntranceBox(index = idx, modifier = Modifier.animateItem()) {
                     TrackRowCard(
                         track = track,
                         isCurrentTrack = state.currentTrack?.id == track.id,
@@ -246,7 +291,7 @@ fun HomeScreen(
                 )
             }
             itemsIndexed(bundled, key = { _, it -> "bnd_${it.id}" }) { idx, track ->
-                PixelEntranceBox(index = idx) {
+                PixelEntranceBox(index = idx, modifier = Modifier.animateItem()) {
                     TrackRowCard(
                         track = track,
                         isCurrentTrack = state.currentTrack?.id == track.id,

@@ -2,7 +2,9 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -11,10 +13,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -53,10 +57,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -279,13 +286,21 @@ fun FullPlayerScreen(
                 }
             }
 
-            playback.sleepTimerRemainingSec?.let { secs ->
-                Spacer(modifier = Modifier.height(8.dp))
-                PixelBadge(
-                    text = stringResource(R.string.sleep_remaining_format, secs / 60, secs % 60),
-                    containerColor = colors.yellowLight,
-                    contentColor = if (colors.isDark) colors.yellow else PixelInk
-                )
+            AnimatedVisibility(
+                visible = playback.sleepTimerRemainingSec != null,
+                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+            ) {
+                playback.sleepTimerRemainingSec?.let { secs ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PixelBadge(
+                            text = stringResource(R.string.sleep_remaining_format, secs / 60, secs % 60),
+                            containerColor = colors.yellowLight,
+                            contentColor = if (colors.isDark) colors.yellow else PixelInk
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -328,7 +343,8 @@ fun FullPlayerScreen(
                                     borderWidth = if (colors.isPureDark && active) 3.dp else 2.dp,
                                     shadowOffset = 2.dp,
                                     onClick = { onPlayQueueItem(index) },
-                                    contentPadding = PaddingValues(10.dp)
+                                    contentPadding = PaddingValues(10.dp),
+                                    modifier = Modifier.animateItem()
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -380,6 +396,24 @@ fun FullPlayerScreen(
                         } else {
                             lerp(colors.border, blendedPrimary, if (playback.isPlaying) 0.78f else 0.45f)
                         }
+                        val sparklePhase by pulseTransition.animateFloat(
+                            initialValue = 0f,
+                            targetValue = 6.28318f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 4800, easing = LinearEasing),
+                                repeatMode = RepeatMode.Restart
+                            ),
+                            label = "hero_sparkles"
+                        )
+                        val artworkFloatY by pulseTransition.animateFloat(
+                            initialValue = if (playback.isPlaying) -3f else 0f,
+                            targetValue = if (playback.isPlaying) 3f else 0f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(durationMillis = 1400),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "hero_art_float"
+                        )
                         PixelCard(
                             containerColor = heroCardContainer,
                             borderColor = heroCardBorder,
@@ -394,15 +428,37 @@ fun FullPlayerScreen(
                                         if (colors.isPureDark) {
                                             Modifier.background(PureBlack)
                                         } else {
-                                            Modifier.background(
-                                                Brush.radialGradient(
-                                                    colors = listOf(
-                                                        blendedPrimary.copy(alpha = if (playback.isPlaying) glowAlpha else 0.16f),
-                                                        blendedSecondary.copy(alpha = if (playback.isPlaying) glowAlpha * 0.55f else 0.08f),
-                                                        Color.Transparent
+                                            Modifier
+                                                .background(
+                                                    Brush.radialGradient(
+                                                        colors = listOf(
+                                                            blendedPrimary.copy(alpha = if (playback.isPlaying) glowAlpha else 0.16f),
+                                                            blendedSecondary.copy(alpha = if (playback.isPlaying) glowAlpha * 0.55f else 0.08f),
+                                                            Color.Transparent
+                                                        )
                                                     )
                                                 )
-                                            )
+                                                .drawBehind {
+                                                    if (playback.isPlaying) {
+                                                        val pixelSz = 4.dp.toPx()
+                                                        val cx = size.width * 0.5f
+                                                        val cy = size.height * 0.45f
+                                                        val rx = size.width * 0.40f
+                                                        val ry = size.height * 0.36f
+                                                        for (i in 0 until 6) {
+                                                            val angle = sparklePhase + i * 1.0472f
+                                                            val px = cx + cos(angle) * rx
+                                                            val py = cy + sin(angle * 1.3f) * ry
+                                                            val spAlpha = 0.22f + 0.22f * ((sin(sparklePhase * 2f + i) + 1f) * 0.5f)
+                                                            val spColor = if (i % 2 == 0) blendedPrimary else blendedSecondary
+                                                            drawRect(
+                                                                color = spColor.copy(alpha = spAlpha),
+                                                                topLeft = Offset(px - pixelSz / 2f, py - pixelSz / 2f),
+                                                                size = Size(pixelSz, pixelSz)
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                         }
                                     )
                                     .padding(18.dp),
@@ -418,6 +474,9 @@ fun FullPlayerScreen(
                                         transitionSpec = {
                                             (slideInHorizontally(tween(240)) { it / 4 } + scaleIn(animationSpec = tween(240), initialScale = 0.92f) + fadeIn(tween(200)))
                                                 .togetherWith(slideOutHorizontally(tween(180)) { -it / 4 } + scaleOut(animationSpec = tween(180), targetScale = 0.92f) + fadeOut(tween(150)))
+                                        },
+                                        modifier = Modifier.graphicsLayer {
+                                            translationY = artworkFloatY
                                         },
                                         label = "full_player_artwork_switch"
                                     ) { currentTrack ->
@@ -554,6 +613,14 @@ fun FullPlayerScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val shuffleScale by animateFloatAsState(
+                                targetValue = if (playback.shuffleEnabled) 1.14f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "player_shuffle_scale"
+                            )
                             PixelActionIconButton(
                                 onClick = onToggleShuffle,
                                 modifier = Modifier
@@ -564,7 +631,12 @@ fun FullPlayerScreen(
                                     type = PixelIconType.SHUFFLE,
                                     contentDescription = stringResource(R.string.shuffle_label),
                                     tint = if (playback.shuffleEnabled) colors.cyan else colors.mutedText,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .graphicsLayer {
+                                            scaleX = shuffleScale
+                                            scaleY = shuffleScale
+                                        }
                                 )
                             }
 
@@ -577,6 +649,14 @@ fun FullPlayerScreen(
                                 modifier = Modifier.testTag("player_prev_btn")
                             )
 
+                            val playPulseScale by animateFloatAsState(
+                                targetValue = if (playback.isPlaying) 1.05f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "player_play_pop"
+                            )
                             PixelIconButton(
                                 icon = if (playback.isPlaying) PixelIconType.PAUSE else PixelIconType.PLAY,
                                 contentDescription = stringResource(
@@ -586,7 +666,12 @@ fun FullPlayerScreen(
                                 containerColor = colors.coral,
                                 iconTint = Color.White,
                                 size = 68.dp,
-                                modifier = Modifier.testTag("player_play_pause_btn")
+                                modifier = Modifier
+                                    .testTag("player_play_pause_btn")
+                                    .graphicsLayer {
+                                        scaleX = playPulseScale
+                                        scaleY = playPulseScale
+                                    }
                             )
 
                             PixelIconButton(

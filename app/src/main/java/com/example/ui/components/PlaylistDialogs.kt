@@ -1,5 +1,15 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,15 +111,25 @@ fun CreateOrEditPlaylistDialog(
                         val isSelected = selectedIcon == idx
                         val shape = RoundedCornerShape(8.dp)
                         val iconRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
+                        val iconPop by animateFloatAsState(
+                            targetValue = if (isSelected) 1.08f else 1f,
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                            label = "dlg_icon_pop"
+                        )
+                        val iconBoxBg by animateColorAsState(
+                            targetValue = if (isSelected) colors.cyan else colors.folderSurface,
+                            animationSpec = tween(180),
+                            label = "dlg_icon_bg"
+                        )
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
                                 .graphicsLayer {
-                                    scaleX = iconRecoil.scale
-                                    scaleY = iconRecoil.scale
+                                    scaleX = iconRecoil.scale * iconPop
+                                    scaleY = iconRecoil.scale * iconPop
                                 }
                                 .clip(shape)
-                                .background(if (isSelected) colors.cyan else colors.folderSurface)
+                                .background(iconBoxBg)
                                 .border(
                                     width = if (isSelected) 2.dp else 1.5.dp,
                                     color = if (isSelected && colors.isDark) colors.cyan else colors.border,
@@ -148,12 +168,17 @@ fun CreateOrEditPlaylistDialog(
                         val isSelected = selectedColor == idx
                         val shape = RoundedCornerShape(8.dp)
                         val colorRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
+                        val swatchPop by animateFloatAsState(
+                            targetValue = if (isSelected) 1.12f else 1f,
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                            label = "dlg_swatch_pop"
+                        )
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .graphicsLayer {
-                                    scaleX = colorRecoil.scale
-                                    scaleY = colorRecoil.scale
+                                    scaleX = colorRecoil.scale * swatchPop
+                                    scaleY = colorRecoil.scale * swatchPop
                                 }
                                 .clip(shape)
                                 .background(accentColor)
@@ -169,7 +194,11 @@ fun CreateOrEditPlaylistDialog(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (isSelected) {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = isSelected,
+                                enter = scaleIn(initialScale = 0.4f, animationSpec = tween(160)) + fadeIn(tween(140)),
+                                exit = scaleOut(targetScale = 0.4f, animationSpec = tween(110)) + fadeOut(tween(100))
+                            ) {
                                 PixelIcon(
                                     type = PixelIconType.CHECK,
                                     contentDescription = null,
