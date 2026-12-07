@@ -1,298 +1,966 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+enum class PixelIconType {
+    HOME,
+    HOME_OUTLINE,
+    LIBRARY,
+    LIBRARY_OUTLINE,
+    PLAYLISTS,
+    PLAYLISTS_OUTLINE,
+    SETTINGS,
+    SETTINGS_OUTLINE,
+    SUN,
+    MOON,
+    SPARKLE,
+    CONTRAST,
+    PALETTE,
+    CLOUD_DONE,
+    CLOUD_OFF,
+    CLOUD_DOWNLOAD,
+    PLAY,
+    PAUSE,
+    SKIP_NEXT,
+    SKIP_PREV,
+    SHUFFLE,
+    REPEAT,
+    REPEAT_ONE,
+    QUEUE,
+    BEDTIME,
+    CHEVRON_DOWN,
+    MUSIC_NOTE,
+    HEADPHONES,
+    ALBUM,
+    HEART_FILLED,
+    HEART_OUTLINE,
+    MORE_VERT,
+    PLAYLIST_ADD,
+    DELETE,
+    SEARCH,
+    CLEAR,
+    ADD,
+    ADD_CIRCLE,
+    FOLDER,
+    FOLDER_OPEN,
+    NEW_FOLDER,
+    SYNC,
+    EDIT,
+    ARROW_BACK,
+    ARROW_UP,
+    ARROW_DOWN,
+    REMOVE_CIRCLE,
+    CHECK,
+    CHECK_CIRCLE,
+    CIRCLE_OUTLINE,
+    LANGUAGE,
+    STORAGE,
+    NOTIFICATIONS,
+    DELETE_SWEEP,
+    VOLUME_HIGH,
+    VOLUME_MID,
+    VOLUME_LOW,
+    VOLUME_MUTE,
+    VOLUME_PLUS,
+    VOLUME_MINUS
+}
+
+/**
+ * 12x12 crisp integer-grid pixel-art glyph matrices.
+ * '#' = filled pixel cell, '.' = transparent cell.
+ */
+private fun pixelMatrixFor(type: PixelIconType): Array<String> = when (type) {
+    PixelIconType.HOME -> arrayOf(
+        ".....##.....",
+        "....####....",
+        "...######...",
+        "..########..",
+        ".##########.",
+        "############",
+        ".##########.",
+        ".###....###.",
+        ".###....###.",
+        ".###....###.",
+        ".###....###.",
+        ".##########."
+    )
+    PixelIconType.HOME_OUTLINE -> arrayOf(
+        ".....##.....",
+        "....#..#....",
+        "...#....#...",
+        "..#......#..",
+        ".#........#.",
+        "##........##",
+        ".#........#.",
+        ".#..####..#.",
+        ".#..#..#..#.",
+        ".#..#..#..#.",
+        ".#..#..#..#.",
+        ".##########."
+    )
+    PixelIconType.LIBRARY -> arrayOf(
+        "....########",
+        "....########",
+        "....##....##",
+        "....##....##",
+        "....##....##",
+        "..####..####",
+        ".#####.#####",
+        ".#####.#####",
+        "..###...###.",
+        "............",
+        ".##########.",
+        ".##########."
+    )
+    PixelIconType.LIBRARY_OUTLINE -> arrayOf(
+        "....########",
+        "....#......#",
+        "....#..##..#",
+        "....#......#",
+        "....#......#",
+        "..###....###",
+        ".#..#...#..#",
+        ".#..#...#..#",
+        "..##.....##.",
+        "............",
+        ".##########.",
+        "............"
+    )
+    PixelIconType.PLAYLISTS -> arrayOf(
+        ".########...",
+        ".########...",
+        "............",
+        ".########...",
+        ".########...",
+        "........###.",
+        ".#####..#.#.",
+        ".#####..#...",
+        "......###...",
+        ".....####...",
+        ".....####...",
+        "......##...."
+    )
+    PixelIconType.PLAYLISTS_OUTLINE -> arrayOf(
+        ".########...",
+        "............",
+        ".########...",
+        "............",
+        ".#####..###.",
+        "........#.#.",
+        ".#####..#...",
+        "........#...",
+        "......###...",
+        ".....#..#...",
+        ".....####...",
+        "............"
+    )
+    PixelIconType.SETTINGS -> arrayOf(
+        "....####....",
+        "....####....",
+        ".##.####.##.",
+        "############",
+        ".###....###.",
+        "###......###",
+        "###......###",
+        ".###....###.",
+        "############",
+        ".##.####.##.",
+        "....####....",
+        "....####...."
+    )
+    PixelIconType.SETTINGS_OUTLINE -> arrayOf(
+        "....####....",
+        "....#..#....",
+        ".##.#..#.##.",
+        "#..######..#",
+        ".#........#.",
+        "#...####...#",
+        "#...####...#",
+        ".#........#.",
+        "#..######..#",
+        ".##.#..#.##.",
+        "....#..#....",
+        "....####...."
+    )
+    PixelIconType.SUN -> arrayOf(
+        ".....##.....",
+        ".#...##...#.",
+        "..#......#..",
+        "....####....",
+        "...######...",
+        "##.######.##",
+        "##.######.##",
+        "...######...",
+        "....####....",
+        "..#......#..",
+        ".#...##...#.",
+        ".....##....."
+    )
+    PixelIconType.MOON -> arrayOf(
+        "....#####...",
+        "...######...",
+        "..#####.....",
+        ".#####......",
+        ".####.......",
+        ".####.......",
+        ".####.......",
+        ".#####......",
+        "..#####...#.",
+        "...########.",
+        "....######..",
+        "............"
+    )
+    PixelIconType.SPARKLE -> arrayOf(
+        ".....##.....",
+        ".....##.....",
+        "....####....",
+        "..########..",
+        ".##########.",
+        "############",
+        ".##########.",
+        "..########..",
+        "....####....",
+        ".....##.....",
+        ".....##.....",
+        "............"
+    )
+    PixelIconType.CONTRAST -> arrayOf(
+        "...######...",
+        "..########..",
+        ".####....##.",
+        ".####....##.",
+        "#####.....##",
+        "#####.....##",
+        "#####.....##",
+        "#####.....##",
+        ".####....##.",
+        ".####....##.",
+        "..########..",
+        "...######..."
+    )
+    PixelIconType.PALETTE -> arrayOf(
+        "...######...",
+        "..########..",
+        ".##.#..#.##.",
+        "###......###",
+        "###.#..#..##",
+        "###.......##",
+        ".#####....##",
+        "....##...###",
+        "....##..###.",
+        "....######..",
+        ".....####...",
+        "............"
+    )
+    PixelIconType.CLOUD_DONE -> arrayOf(
+        "....####....",
+        "...######...",
+        ".##########.",
+        "############",
+        "###..#######",
+        "##.##...####",
+        "#.####.#####",
+        "############",
+        ".##########.",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.CLOUD_OFF -> arrayOf(
+        ".#..........",
+        "..#..####...",
+        "...#.#####..",
+        ".###.######.",
+        "####..######",
+        "#####..#####",
+        "######..####",
+        ".######..###",
+        "..######..#.",
+        "..........#.",
+        "............",
+        "............"
+    )
+    PixelIconType.CLOUD_DOWNLOAD -> arrayOf(
+        "....####....",
+        "...######...",
+        ".##########.",
+        "#####..#####",
+        "#####..#####",
+        "###......###",
+        "####....####",
+        ".#####.#####",
+        "..########..",
+        ".....##.....",
+        "....####....",
+        "............"
+    )
+    PixelIconType.PLAY -> arrayOf(
+        "..##........",
+        "..###.......",
+        "..####......",
+        "..#####.....",
+        "..######....",
+        "..#######...",
+        "..#######...",
+        "..######....",
+        "..#####.....",
+        "..####......",
+        "..###.......",
+        "..##........"
+    )
+    PixelIconType.PAUSE -> arrayOf(
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###..",
+        "..###..###.."
+    )
+    PixelIconType.SKIP_NEXT -> arrayOf(
+        ".##.....##..",
+        ".###....##..",
+        ".####...##..",
+        ".#####..##..",
+        ".######.##..",
+        ".#########..",
+        ".#########..",
+        ".######.##..",
+        ".#####..##..",
+        ".####...##..",
+        ".###....##..",
+        ".##.....##.."
+    )
+    PixelIconType.SKIP_PREV -> arrayOf(
+        "..##.....##.",
+        "..##....###.",
+        "..##...####.",
+        "..##..#####.",
+        "..##.######.",
+        "..#########.",
+        "..#########.",
+        "..##.######.",
+        "..##..#####.",
+        "..##...####.",
+        "..##....###.",
+        "..##.....##."
+    )
+    PixelIconType.SHUFFLE -> arrayOf(
+        ".......###..",
+        ".###....###.",
+        "...##..##...",
+        "....####....",
+        ".....##.....",
+        "....####....",
+        "...##..##...",
+        ".###....###.",
+        ".......###..",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.REPEAT -> arrayOf(
+        "........##..",
+        "..#########.",
+        ".##.....##..",
+        ".##.........",
+        ".##.........",
+        ".........##.",
+        ".........##.",
+        "..##.....##.",
+        ".#########..",
+        "..##........",
+        "............",
+        "............"
+    )
+    PixelIconType.REPEAT_ONE -> arrayOf(
+        "........##..",
+        "..#########.",
+        ".##..##.##..",
+        ".##.###.....",
+        ".##..##.....",
+        ".....##..##.",
+        ".....##..##.",
+        "..##....###.",
+        ".#########..",
+        "..##........",
+        "............",
+        "............"
+    )
+    PixelIconType.QUEUE -> arrayOf(
+        ".########...",
+        ".########...",
+        "............",
+        ".########...",
+        ".########...",
+        "............",
+        ".#####..###.",
+        ".#####..#...",
+        "........#...",
+        "......###...",
+        "......###...",
+        "............"
+    )
+    PixelIconType.BEDTIME -> arrayOf(
+        "....#####...",
+        "...######...",
+        "..#####.....",
+        ".#####...###",
+        ".####.....#.",
+        ".####....#..",
+        ".####...###.",
+        ".#####......",
+        "..#####...#.",
+        "...########.",
+        "....######..",
+        "............"
+    )
+    PixelIconType.CHEVRON_DOWN -> arrayOf(
+        "............",
+        "............",
+        ".##......##.",
+        ".###....###.",
+        "..###..###..",
+        "...######...",
+        "....####....",
+        ".....##.....",
+        "............",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.MUSIC_NOTE -> arrayOf(
+        ".....######.",
+        ".....######.",
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        "..#####.....",
+        ".######.....",
+        ".######.....",
+        "..####......",
+        "............",
+        "............"
+    )
+    PixelIconType.HEADPHONES -> arrayOf(
+        "...######...",
+        "..########..",
+        ".##......##.",
+        ".##......##.",
+        "###......###",
+        "###......###",
+        "###......###",
+        "###......###",
+        ".##......##.",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.ALBUM -> arrayOf(
+        "...######...",
+        "..########..",
+        ".###....###.",
+        ".##......##.",
+        "###..##..###",
+        "###.####.###",
+        "###..##..###",
+        ".##......##.",
+        ".###....###.",
+        "..########..",
+        "...######...",
+        "............"
+    )
+    PixelIconType.HEART_FILLED -> arrayOf(
+        "............",
+        "..###..###..",
+        ".####..####.",
+        "############",
+        "############",
+        "############",
+        ".##########.",
+        "..########..",
+        "...######...",
+        "....####....",
+        ".....##.....",
+        "............"
+    )
+    PixelIconType.HEART_OUTLINE -> arrayOf(
+        "............",
+        "..###..###..",
+        ".#...##...#.",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        ".#........#.",
+        "..#......#..",
+        "...#....#...",
+        "....#..#....",
+        ".....##.....",
+        "............"
+    )
+    PixelIconType.MORE_VERT -> arrayOf(
+        ".....##.....",
+        ".....##.....",
+        "............",
+        "............",
+        ".....##.....",
+        ".....##.....",
+        "............",
+        "............",
+        ".....##.....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.PLAYLIST_ADD -> arrayOf(
+        ".########...",
+        ".########...",
+        "............",
+        ".########...",
+        ".########...",
+        "........##..",
+        ".#####..##..",
+        "......######",
+        "........##..",
+        "........##..",
+        "............",
+        "............"
+    )
+    PixelIconType.DELETE -> arrayOf(
+        "....####....",
+        ".##########.",
+        "..########..",
+        "..##.##.##..",
+        "..##.##.##..",
+        "..##.##.##..",
+        "..##.##.##..",
+        "..##.##.##..",
+        "..##.##.##..",
+        "..########..",
+        "............",
+        "............"
+    )
+    PixelIconType.SEARCH -> arrayOf(
+        "..#####.....",
+        ".#######....",
+        "###...###...",
+        "##.....##...",
+        "##.....##...",
+        "###...###...",
+        ".#######....",
+        "..#####.##..",
+        "........###.",
+        ".........###",
+        "..........##",
+        "............"
+    )
+    PixelIconType.CLEAR -> arrayOf(
+        "............",
+        ".##......##.",
+        "..##....##..",
+        "...##..##...",
+        "....####....",
+        "....####....",
+        "...##..##...",
+        "..##....##..",
+        ".##......##.",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.ADD -> arrayOf(
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        ".##########.",
+        ".##########.",
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.ADD_CIRCLE -> arrayOf(
+        "...######...",
+        "..########..",
+        ".####..####.",
+        "#####..#####",
+        "##........##",
+        "##........##",
+        "#####..#####",
+        ".####..####.",
+        "..########..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.FOLDER -> arrayOf(
+        ".#####......",
+        ".######.....",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.FOLDER_OPEN -> arrayOf(
+        ".#####......",
+        ".######.....",
+        ".##########.",
+        ".##......##.",
+        ".###########",
+        ".###########",
+        "###########.",
+        "##########..",
+        "#########...",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.NEW_FOLDER -> arrayOf(
+        ".#####......",
+        ".######.....",
+        ".##########.",
+        ".####..####.",
+        ".##......##.",
+        ".####..####.",
+        ".##########.",
+        ".##########.",
+        ".##########.",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.SYNC -> arrayOf(
+        "...######...",
+        "..###..###..",
+        ".##......##.",
+        ".##......###",
+        "............",
+        "............",
+        "###......##.",
+        ".##......##.",
+        "..###..###..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.EDIT -> arrayOf(
+        "........###.",
+        ".......####.",
+        "......####..",
+        ".....####...",
+        "....####....",
+        "...####.....",
+        "..####......",
+        ".####.......",
+        ".###........",
+        ".####.......",
+        "............",
+        "............"
+    )
+    PixelIconType.ARROW_BACK -> arrayOf(
+        ".....##.....",
+        "....###.....",
+        "...####.....",
+        "..#####.....",
+        ".##########.",
+        ".##########.",
+        "..#####.....",
+        "...####.....",
+        "....###.....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.ARROW_UP -> arrayOf(
+        ".....##.....",
+        "....####....",
+        "...######...",
+        "..########..",
+        ".##########.",
+        "....####....",
+        "....####....",
+        "....####....",
+        "....####....",
+        "....####....",
+        "............",
+        "............"
+    )
+    PixelIconType.ARROW_DOWN -> arrayOf(
+        "....####....",
+        "....####....",
+        "....####....",
+        "....####....",
+        "....####....",
+        ".##########.",
+        "..########..",
+        "...######...",
+        "....####....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.REMOVE_CIRCLE -> arrayOf(
+        "...######...",
+        "..########..",
+        ".##########.",
+        "############",
+        "##........##",
+        "##........##",
+        "############",
+        ".##########.",
+        "..########..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.CHECK -> arrayOf(
+        "............",
+        "..........##",
+        ".........###",
+        "........###.",
+        ".##....###..",
+        ".###..###...",
+        "..######....",
+        "...####.....",
+        "....##......",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.CHECK_CIRCLE -> arrayOf(
+        "...######...",
+        "..########..",
+        ".#######.##.",
+        "#######.###.",
+        "##.###.###.#",
+        "###.#####.##",
+        "####.###.###",
+        ".##########.",
+        "..########..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.CIRCLE_OUTLINE -> arrayOf(
+        "...######...",
+        "..#......#..",
+        ".#........#.",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        ".#........#.",
+        "..#......#..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.LANGUAGE -> arrayOf(
+        "...######...",
+        "..#..##..#..",
+        ".#...##...#.",
+        "############",
+        "#...####...#",
+        "#...####...#",
+        "############",
+        ".#...##...#.",
+        "..#..##..#..",
+        "...######...",
+        "............",
+        "............"
+    )
+    PixelIconType.STORAGE -> arrayOf(
+        ".##########.",
+        ".##......##.",
+        ".##########.",
+        "............",
+        ".##########.",
+        ".##......##.",
+        ".##########.",
+        "............",
+        ".##########.",
+        ".##......##.",
+        ".##########.",
+        "............"
+    )
+    PixelIconType.NOTIFICATIONS -> arrayOf(
+        ".....##.....",
+        "...######...",
+        "..########..",
+        "..########..",
+        "..########..",
+        "..########..",
+        ".##########.",
+        "############",
+        "............",
+        "....####....",
+        ".....##.....",
+        "............"
+    )
+    PixelIconType.DELETE_SWEEP -> arrayOf(
+        ".######.....",
+        "....####....",
+        "....######..",
+        ".####...#...",
+        "....#####...",
+        ".###..#.#...",
+        "......#.#...",
+        "......#.#...",
+        "......###...",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_HIGH -> arrayOf(
+        ".....##..#..",
+        "....###...#.",
+        ".######.#..#",
+        ".######..#.#",
+        ".######..#.#",
+        ".######..#.#",
+        ".######..#.#",
+        ".######.#..#",
+        "....###...#.",
+        ".....##..#..",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_MID -> arrayOf(
+        ".....##.....",
+        "....###.....",
+        ".######.#...",
+        ".######..#..",
+        ".######..#..",
+        ".######..#..",
+        ".######..#..",
+        ".######.#...",
+        "....###.....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_LOW -> arrayOf(
+        ".....##.....",
+        "....###.....",
+        ".######.....",
+        ".######.#...",
+        ".######.#...",
+        ".######.#...",
+        ".######.#...",
+        ".######.....",
+        "....###.....",
+        ".....##.....",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_MUTE -> arrayOf(
+        ".....##.....",
+        "....###.#..#",
+        ".######..##.",
+        ".######..##.",
+        ".######.#..#",
+        ".######.....",
+        ".######.....",
+        "....###.....",
+        ".....##.....",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_PLUS -> arrayOf(
+        "............",
+        ".....##.....",
+        ".....##.....",
+        "..########..",
+        "..########..",
+        ".....##.....",
+        ".....##.....",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+    )
+    PixelIconType.VOLUME_MINUS -> arrayOf(
+        "............",
+        "............",
+        "............",
+        "..########..",
+        "..########..",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+    )
+}
 
 @Composable
-fun PixelIconCanvas(
+fun PixelIcon(
+    type: PixelIconType,
+    contentDescription: String?,
     modifier: Modifier = Modifier,
-    tint: Color,
-    gridSize: Int = 12,
-    drawPixels: DrawScope.(cell: Float) -> Unit
+    tint: Color = Color.Unspecified
 ) {
-    Canvas(modifier = modifier) {
-        val cell = size.minDimension / gridSize
-        val offsetX = (size.width - cell * gridSize) / 2f
-        val offsetY = (size.height - cell * gridSize) / 2f
-        drawContext.transform.translate(offsetX, offsetY)
-        drawPixels(cell)
-    }
-}
-
-@Composable
-fun PixelHomeIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(5f * c, 1f * c), Size(2f * c, 1f * c))
-        drawRect(tint, Offset(4f * c, 2f * c), Size(4f * c, 1f * c))
-        drawRect(tint, Offset(3f * c, 3f * c), Size(6f * c, 1f * c))
-        drawRect(tint, Offset(2f * c, 4f * c), Size(8f * c, 1f * c))
-        for (y in 5..10) {
-            drawRect(tint, Offset(2f * c, y * c), Size(8f * c, 1f * c))
+    val matrix = pixelMatrixFor(type)
+    val effectiveTint = if (tint == Color.Unspecified) Color.Black else tint
+    val semanticsModifier = if (contentDescription != null) {
+        modifier.semantics {
+            this.contentDescription = contentDescription
+            this.role = Role.Image
         }
+    } else {
+        modifier
     }
-}
 
-@Composable
-fun PixelLibraryIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(1f * c, 2f * c), Size(10f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 5f * c), Size(9f * c, 2f * c))
-        drawRect(tint, Offset(1f * c, 8f * c), Size(10f * c, 2f * c))
-    }
-}
+    Canvas(
+        modifier = semanticsModifier.size(24.dp)
+    ) {
+        val rows = matrix.size
+        val cols = matrix.firstOrNull()?.length ?: 12
+        val cellW = size.width / cols.toFloat()
+        val cellH = size.height / rows.toFloat()
 
-@Composable
-fun PixelPlaylistsIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(1f * c, 2f * c), Size(4f * c, 1f * c))
-        drawRect(tint, Offset(1f * c, 3f * c), Size(10f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelSettingsIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(5f * c, 2f * c), Size(2f * c, 8f * c))
-        drawRect(tint, Offset(2f * c, 5f * c), Size(8f * c, 2f * c))
-        drawRect(tint, Offset(3f * c, 3f * c), Size(6f * c, 6f * c))
-    }
-}
-
-@Composable
-fun PixelPlayIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 2f * c), Size(2f * c, 8f * c))
-        drawRect(tint, Offset(5f * c, 3f * c), Size(2f * c, 6f * c))
-        drawRect(tint, Offset(7f * c, 4f * c), Size(2f * c, 4f * c))
-        drawRect(tint, Offset(9f * c, 5f * c), Size(1f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelPauseIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 2f * c), Size(2f * c, 8f * c))
-        drawRect(tint, Offset(7f * c, 2f * c), Size(2f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelSkipNextIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 2f * c), Size(2f * c, 8f * c))
-        drawRect(tint, Offset(4f * c, 3f * c), Size(2f * c, 6f * c))
-        drawRect(tint, Offset(6f * c, 4f * c), Size(2f * c, 4f * c))
-        drawRect(tint, Offset(8f * c, 5f * c), Size(1f * c, 2f * c))
-        drawRect(tint, Offset(10f * c, 2f * c), Size(1f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelSkipPreviousIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(1f * c, 2f * c), Size(1f * c, 8f * c))
-        drawRect(tint, Offset(3f * c, 5f * c), Size(1f * c, 2f * c))
-        drawRect(tint, Offset(4f * c, 4f * c), Size(2f * c, 4f * c))
-        drawRect(tint, Offset(6f * c, 3f * c), Size(2f * c, 6f * c))
-        drawRect(tint, Offset(8f * c, 2f * c), Size(2f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelSearchIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 2f * c), Size(5f * c, 1f * c))
-        drawRect(tint, Offset(2f * c, 3f * c), Size(1f * c, 4f * c))
-        drawRect(tint, Offset(6f * c, 3f * c), Size(1f * c, 4f * c))
-        drawRect(tint, Offset(2f * c, 7f * c), Size(5f * c, 1f * c))
-        drawRect(tint, Offset(7f * c, 7f * c), Size(1f * c, 1f * c))
-        drawRect(tint, Offset(8f * c, 8f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(10f * c, 10f * c), Size(1f * c, 1f * c))
-    }
-}
-
-@Composable
-fun PixelFavoriteIcon(tint: Color, modifier: Modifier = Modifier, filled: Boolean = true) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        if (filled) {
-            drawRect(tint, Offset(2f * c, 2f * c), Size(3f * c, 3f * c))
-            drawRect(tint, Offset(7f * c, 2f * c), Size(3f * c, 3f * c))
-            drawRect(tint, Offset(1f * c, 5f * c), Size(10f * c, 3f * c))
-            drawRect(tint, Offset(2f * c, 8f * c), Size(8f * c, 1f * c))
-            drawRect(tint, Offset(3f * c, 9f * c), Size(6f * c, 1f * c))
-            drawRect(tint, Offset(4f * c, 10f * c), Size(4f * c, 1f * c))
-            drawRect(tint, Offset(5f * c, 11f * c), Size(2f * c, 1f * c))
-        } else {
-            drawRect(tint, Offset(2f * c, 2f * c), Size(3f * c, 1f * c))
-            drawRect(tint, Offset(7f * c, 2f * c), Size(3f * c, 1f * c))
-            drawRect(tint, Offset(1f * c, 3f * c), Size(1f * c, 2f * c))
-            drawRect(tint, Offset(5f * c, 3f * c), Size(1f * c, 2f * c))
-            drawRect(tint, Offset(10f * c, 3f * c), Size(1f * c, 2f * c))
-            drawRect(tint, Offset(1f * c, 5f * c), Size(1f * c, 3f * c))
-            drawRect(tint, Offset(10f * c, 5f * c), Size(1f * c, 3f * c))
-            drawRect(tint, Offset(2f * c, 8f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(9f * c, 8f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(3f * c, 9f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(8f * c, 9f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(4f * c, 10f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(7f * c, 10f * c), Size(1f * c, 1f * c))
-            drawRect(tint, Offset(5f * c, 11f * c), Size(2f * c, 1f * c))
+        for (r in 0 until rows) {
+            val rowStr = matrix[r]
+            for (c in 0 until cols) {
+                if (rowStr[c] == '#') {
+                    drawRect(
+                        color = effectiveTint,
+                        topLeft = Offset(c * cellW, r * cellH),
+                        // Overlap slightly by 0.4px so sub-pixel grid seams never appear
+                        size = Size(cellW + 0.4f, cellH + 0.4f)
+                    )
+                }
+            }
         }
-    }
-}
-
-@Composable
-fun PixelShuffleIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 2f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 2f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(5f * c, 5f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 8f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 8f * c), Size(2f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelRepeatIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 3f * c), Size(6f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 5f * c), Size(2f * c, 4f * c))
-        drawRect(tint, Offset(3f * c, 7f * c), Size(6f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 5f * c), Size(2f * c, 4f * c))
-    }
-}
-
-@Composable
-fun PixelSyncIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 3f * c), Size(6f * c, 2f * c))
-        drawRect(tint, Offset(7f * c, 5f * c), Size(2f * c, 4f * c))
-        drawRect(tint, Offset(3f * c, 7f * c), Size(6f * c, 2f * c))
-        drawRect(tint, Offset(3f * c, 5f * c), Size(2f * c, 4f * c))
-    }
-}
-
-@Composable
-fun PixelFolderIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 3f * c), Size(4f * c, 1f * c))
-        drawRect(tint, Offset(2f * c, 4f * c), Size(8f * c, 6f * c))
-    }
-}
-
-@Composable
-fun PixelCloudIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 5f * c), Size(6f * c, 4f * c))
-        drawRect(tint, Offset(2f * c, 6f * c), Size(8f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelTrashIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 2f * c), Size(6f * c, 1f * c))
-        drawRect(tint, Offset(2f * c, 3f * c), Size(8f * c, 1f * c))
-        drawRect(tint, Offset(3f * c, 5f * c), Size(6f * c, 6f * c))
-    }
-}
-
-@Composable
-fun PixelChevronDownIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 4f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(4f * c, 5f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(6f * c, 6f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 5f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(10f * c, 4f * c), Size(2f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelBedtimeIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 2f * c), Size(5f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelQueueIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 3f * c), Size(8f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 6f * c), Size(8f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 9f * c), Size(8f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelCloseIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 2f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(4f * c, 4f * c), Size(4f * c, 4f * c))
-        drawRect(tint, Offset(8f * c, 8f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(2f * c, 8f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 2f * c), Size(2f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelMoreVertIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(5f * c, 2f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(5f * c, 5f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(5f * c, 8f * c), Size(2f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelLightModeIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(4f * c, 4f * c), Size(4f * c, 4f * c))
-        drawRect(tint, Offset(5f * c, 1f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(5f * c, 9f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(1f * c, 5f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(9f * c, 5f * c), Size(2f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelDarkModeIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(3f * c, 2f * c), Size(6f * c, 8f * c))
-    }
-}
-
-@Composable
-fun PixelYouTubeIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(1f * c, 3f * c), Size(10f * c, 6f * c))
-        drawRect(tint, Offset(4f * c, 5f * c), Size(4f * c, 2f * c))
-    }
-}
-
-@Composable
-fun PixelDownloadIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(5f * c, 2f * c), Size(2f * c, 5f * c))
-        drawRect(tint, Offset(3f * c, 6f * c), Size(6f * c, 1f * c))
-        drawRect(tint, Offset(4f * c, 7f * c), Size(4f * c, 1f * c))
-        drawRect(tint, Offset(5f * c, 8f * c), Size(2f * c, 1f * c))
-        drawRect(tint, Offset(2f * c, 10f * c), Size(8f * c, 1f * c))
-    }
-}
-
-@Composable
-fun PixelCheckIcon(tint: Color, modifier: Modifier = Modifier) {
-    PixelIconCanvas(modifier = modifier, tint = tint) { c ->
-        drawRect(tint, Offset(2f * c, 6f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(4f * c, 8f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(6f * c, 6f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(8f * c, 4f * c), Size(2f * c, 2f * c))
-        drawRect(tint, Offset(10f * c, 2f * c), Size(2f * c, 2f * c))
     }
 }

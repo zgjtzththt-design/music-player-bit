@@ -1,14 +1,22 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,19 +41,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +67,6 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -96,9 +92,45 @@ import com.example.ui.theme.PixelTimerTextStyle
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.PureWhite
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.sin
+
+@Composable
+fun PixelEntranceBox(
+    index: Int = 0,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val alphaAnim = remember { Animatable(0f) }
+    val offsetYAnim = remember { Animatable(18f) }
+
+    LaunchedEffect(Unit) {
+        val delayMs = (index.coerceIn(0, 8) * 32L)
+        if (delayMs > 0L) delay(delayMs)
+        coroutineScope {
+            launch { alphaAnim.animateTo(1f, tween(durationMillis = 220)) }
+            launch {
+                offsetYAnim.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.72f,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            alpha = alphaAnim.value
+            translationY = offsetYAnim.value
+        },
+        content = content
+    )
+}
 
 fun pureMonochromeColorFilter(): ColorFilter {
     val contrast = 5.5f
@@ -281,7 +313,7 @@ fun PixelButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: PixelIconType? = null,
     containerColor: Color = PixelTheme.colors.cyan,
     contentColor: Color = Color.White,
     enabled: Boolean = true
@@ -341,11 +373,11 @@ fun PixelButton(
             horizontalArrangement = Arrangement.Center
         ) {
             if (icon != null) {
-                Icon(
-                    imageVector = icon,
+                PixelIcon(
+                    type = icon,
                     contentDescription = null,
                     tint = effectiveContentColor,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
@@ -362,7 +394,7 @@ fun PixelButton(
 
 @Composable
 fun PixelIconButton(
-    icon: ImageVector,
+    icon: PixelIconType,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -417,12 +449,21 @@ fun PixelIconButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = effectiveTint,
-                modifier = Modifier.size(size * 0.5f)
-            )
+            AnimatedContent(
+                targetState = icon,
+                transitionSpec = {
+                    (scaleIn(initialScale = 0.65f, animationSpec = tween(150)) + fadeIn(tween(120)))
+                        .togetherWith(scaleOut(targetScale = 0.65f, animationSpec = tween(100)) + fadeOut(tween(90)))
+                },
+                label = "pixel_icon_btn"
+            ) { currentIcon ->
+                PixelIcon(
+                    type = currentIcon,
+                    contentDescription = contentDescription,
+                    tint = effectiveTint,
+                    modifier = Modifier.size(size * 0.48f)
+                )
+            }
         }
     }
 }
@@ -488,19 +529,52 @@ fun PixelArtwork(
     track: TrackEntity?,
     modifier: Modifier = Modifier,
     size: Dp = 54.dp,
-    isPlaying: Boolean = false
+    isPlaying: Boolean = false,
+    animateBeat: Boolean = false,
+    accentBorderColor: Color? = null
 ) {
     val colors = PixelTheme.colors
     val shape = RoundedCornerShape(10.dp)
     val bundledId = resolveBundledCoverDrawable(track?.bundledCoverResName)
     val coverFile = track?.coverArtPath?.let { File(it) }?.takeIf { it.exists() }
 
+    val beatTransition = rememberInfiniteTransition(label = "art_beat")
+    val beatPulse by beatTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.035f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 520),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "art_beat_scale"
+    )
+    val noteFloat by beatTransition.animateFloat(
+        initialValue = -2f,
+        targetValue = 2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 680),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "art_note_float"
+    )
+    val effectiveScale = if (animateBeat) beatPulse else 1f
+    val activeBorderColor = when {
+        colors.isPureDark -> colors.border
+        (isPlaying || animateBeat) && accentBorderColor != null -> accentBorderColor
+        isPlaying || animateBeat -> colors.cyan
+        else -> colors.border
+    }
+
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer {
+                scaleX = effectiveScale
+                scaleY = effectiveScale
+            }
             .clip(shape)
             .background(colors.coverBg)
-            .border(2.dp, colors.border, shape),
+            .border(2.dp, activeBorderColor, shape),
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -527,7 +601,7 @@ fun PixelArtwork(
                     val radius = this.size.minDimension / 2f
                     drawCircle(
                         color = colors.coverRing,
-                        radius = radius * 0.72f
+                        radius = radius * 0.74f
                     )
                     drawCircle(
                         color = colors.coverBg,
@@ -539,11 +613,15 @@ fun PixelArtwork(
                         style = Stroke(width = if (colors.isPureDark) 2.dp.toPx() else radius * 0.14f)
                     )
                 }
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
+                PixelIcon(
+                    type = PixelIconType.MUSIC_NOTE,
                     contentDescription = stringResource(R.string.cd_album_art),
                     tint = colors.coverCenter,
-                    modifier = Modifier.size(size * 0.42f)
+                    modifier = Modifier
+                        .size(size * 0.42f)
+                        .graphicsLayer {
+                            translationY = if (animateBeat || isPlaying) noteFloat else 0f
+                        }
                 )
             }
         }
@@ -552,7 +630,7 @@ fun PixelArtwork(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(if (colors.isPureDark) PureBlack else Color.Black.copy(alpha = 0.34f)),
+                    .background(if (colors.isPureDark) PureBlack.copy(alpha = 0.72f) else Color.Black.copy(alpha = 0.34f)),
                 contentAlignment = Alignment.Center
             ) {
                 PixelEqualizerBars(
@@ -626,25 +704,30 @@ fun OfflineModeTogglePill(
     val colors = PixelTheme.colors
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
     val shape = RoundedCornerShape(20.dp)
-    val bgColor = when {
+    val targetBg = when {
         colors.isPureDark -> if (offlineModeOnly) PureWhite else PureBlack
         offlineModeOnly -> colors.mintLight
         else -> colors.surfaceCard
     }
-    val fgColor = when {
+    val targetFg = when {
         colors.isPureDark -> if (offlineModeOnly) PureBlack else PureWhite
         else -> colors.ink
     }
-    val dotColor = when {
-        colors.isPureDark -> fgColor
+    val targetDot = when {
+        colors.isPureDark -> targetFg
         offlineModeOnly -> colors.mint
         else -> colors.mutedText
     }
-    val borderColor = when {
+    val targetBorder = when {
         colors.isPureDark -> PureWhite
         offlineModeOnly -> colors.mint
         else -> colors.border
     }
+
+    val bgColor by animateColorAsState(targetBg, tween(180), label = "offline_bg")
+    val fgColor by animateColorAsState(targetFg, tween(180), label = "offline_fg")
+    val dotColor by animateColorAsState(targetDot, tween(180), label = "offline_dot")
+    val borderColor by animateColorAsState(targetBorder, tween(180), label = "offline_border")
 
     Row(
         modifier = modifier
@@ -665,12 +748,21 @@ fun OfflineModeTogglePill(
             .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = if (offlineModeOnly) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-            contentDescription = stringResource(R.string.offline_mode_label),
-            tint = dotColor,
-            modifier = Modifier.size(18.dp)
-        )
+        AnimatedContent(
+            targetState = offlineModeOnly,
+            transitionSpec = {
+                (scaleIn(animationSpec = tween(150), initialScale = 0.7f) + fadeIn(tween(120)))
+                    .togetherWith(scaleOut(animationSpec = tween(100), targetScale = 0.7f) + fadeOut(tween(90)))
+            },
+            label = "offline_icon"
+        ) { isOffline ->
+            PixelIcon(
+                type = if (isOffline) PixelIconType.CLOUD_DONE else PixelIconType.CLOUD_OFF,
+                contentDescription = stringResource(R.string.offline_mode_label),
+                tint = dotColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.offline_mode_label),
@@ -772,14 +864,28 @@ fun TrackRowCard(
                 }
             }
 
+            val favScale by animateFloatAsState(
+                targetValue = if (track.isFavorite) 1.15f else 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "fav_pop"
+            )
             PixelActionIconButton(
                 onClick = onToggleFavorite,
                 modifier = Modifier.testTag("favorite_btn_${track.id}")
             ) {
-                Icon(
-                    imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                PixelIcon(
+                    type = if (track.isFavorite) PixelIconType.HEART_FILLED else PixelIconType.HEART_OUTLINE,
                     contentDescription = stringResource(R.string.cd_favorite),
-                    tint = if (track.isFavorite) colors.coral else colors.mutedText
+                    tint = if (track.isFavorite) colors.coral else colors.mutedText,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .graphicsLayer {
+                            scaleX = favScale
+                            scaleY = favScale
+                        }
                 )
             }
 
@@ -788,10 +894,11 @@ fun TrackRowCard(
                     onClick = { menuExpanded = true },
                     modifier = Modifier.testTag("track_menu_${track.id}")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
+                    PixelIcon(
+                        type = PixelIconType.MORE_VERT,
                         contentDescription = stringResource(R.string.add_to_playlist),
-                        tint = colors.ink
+                        tint = colors.ink,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
@@ -803,7 +910,12 @@ fun TrackRowCard(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.add_to_playlist), color = colors.ink) },
                         leadingIcon = {
-                            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = colors.cyan)
+                            PixelIcon(
+                                type = PixelIconType.PLAYLIST_ADD,
+                                contentDescription = null,
+                                tint = colors.cyan,
+                                modifier = Modifier.size(20.dp)
+                            )
                         },
                         onClick = {
                             menuExpanded = false
@@ -823,10 +935,11 @@ fun TrackRowCard(
                                 )
                             },
                             leadingIcon = {
-                                Icon(
-                                    imageVector = if (track.isOfflineAvailable) Icons.Rounded.CloudDone else Icons.Outlined.CloudDownload,
+                                PixelIcon(
+                                    type = if (track.isOfflineAvailable) PixelIconType.CLOUD_DONE else PixelIconType.CLOUD_DOWNLOAD,
                                     contentDescription = null,
-                                    tint = colors.mint
+                                    tint = colors.mint,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             },
                             onClick = {
@@ -838,7 +951,12 @@ fun TrackRowCard(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete_track), color = colors.coral) },
                                 leadingIcon = {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = colors.coral)
+                                    PixelIcon(
+                                        type = PixelIconType.DELETE,
+                                        contentDescription = null,
+                                        tint = colors.coral,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 },
                                 onClick = {
                                     menuExpanded = false

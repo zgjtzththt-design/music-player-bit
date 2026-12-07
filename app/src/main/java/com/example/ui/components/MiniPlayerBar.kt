@@ -1,5 +1,12 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,18 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -82,25 +83,35 @@ fun MiniPlayerContent(
                 isPlaying = playback.isPlaying
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = track.artist,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.mutedText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            AnimatedContent(
+                targetState = track,
+                transitionSpec = {
+                    (slideInVertically(tween(200)) { it / 2 } + fadeIn(tween(180)))
+                        .togetherWith(slideOutVertically(tween(150)) { -it / 2 } + fadeOut(tween(140)))
+                },
+                modifier = Modifier.weight(1f),
+                label = "mini_track_switch"
+            ) { displayTrack ->
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = displayTrack.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = displayTrack.artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.mutedText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             PixelIconButton(
-                icon = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                icon = if (playback.isPlaying) PixelIconType.PAUSE else PixelIconType.PLAY,
                 contentDescription = stringResource(
                     if (playback.isPlaying) R.string.cd_pause else R.string.cd_play
                 ),
@@ -117,10 +128,11 @@ fun MiniPlayerContent(
                     .size(48.dp)
                     .testTag("mini_player_next")
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.SkipNext,
+                PixelIcon(
+                    type = PixelIconType.SKIP_NEXT,
                     contentDescription = stringResource(R.string.cd_next),
-                    tint = colors.ink
+                    tint = colors.ink,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

@@ -17,13 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -103,7 +97,7 @@ fun CreateOrEditPlaylistDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    PlaylistPixelIcons.forEachIndexed { idx, iconVec ->
+                    PlaylistPixelIcons.forEachIndexed { idx, pixelIconType ->
                         val isSelected = selectedIcon == idx
                         val shape = RoundedCornerShape(8.dp)
                         val iconRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
@@ -128,15 +122,15 @@ fun CreateOrEditPlaylistDialog(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = iconVec,
+                            PixelIcon(
+                                type = pixelIconType,
                                 contentDescription = null,
                                 tint = when {
                                     colors.isPureDark -> if (isSelected) PureBlack else PureWhite
                                     isSelected -> Color.White
                                     else -> colors.ink
                                 },
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -176,11 +170,11 @@ fun CreateOrEditPlaylistDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                PixelIcon(
+                                    type = PixelIconType.CHECK,
                                     contentDescription = null,
                                     tint = colors.ink,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -237,7 +231,7 @@ fun AddToPlaylistDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PixelButton(
                     text = stringResource(R.string.new_playlist),
-                    icon = Icons.Rounded.Add,
+                    icon = PixelIconType.ADD,
                     onClick = onCreateNewWithTrack,
                     containerColor = colors.cyan,
                     modifier = Modifier.fillMaxWidth()
@@ -261,11 +255,11 @@ fun AddToPlaylistDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = playlistIconForIndex(item.playlist.pixelIconIndex),
+                                PixelIcon(
+                                    type = playlistIconForIndex(item.playlist.pixelIconIndex),
                                     contentDescription = null,
                                     tint = colors.ink,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -283,10 +277,11 @@ fun AddToPlaylistDialog(
                                     )
                                 }
                                 if (alreadyIn) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
+                                    PixelIcon(
+                                        type = PixelIconType.CHECK_CIRCLE,
                                         contentDescription = null,
-                                        tint = colors.mint
+                                        tint = colors.mint,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -380,14 +375,15 @@ fun PickSongsForPlaylistDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Icon(
-                            imageVector = if (inPlaylist) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        PixelIcon(
+                            type = if (inPlaylist) PixelIconType.CHECK_CIRCLE else PixelIconType.CIRCLE_OUTLINE,
                             contentDescription = null,
                             tint = when {
                                 colors.isPureDark -> rowFg
                                 inPlaylist -> colors.mint
                                 else -> colors.mutedText
-                            }
+                            },
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

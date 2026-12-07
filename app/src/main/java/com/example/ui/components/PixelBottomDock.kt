@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -10,7 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -44,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,8 +59,8 @@ data class DockNavItem(
     val id: String,
     val label: String,
     val selected: Boolean,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val selectedIcon: PixelIconType,
+    val unselectedIcon: PixelIconType,
     val testTag: String,
     val onClick: () -> Unit
 )
@@ -150,7 +152,7 @@ fun PixelBottomDock(
                         val indicatorX by animateDpAsState(
                             targetValue = (tabWidth + gap) * selectedIndex,
                             animationSpec = spring(
-                                dampingRatio = 0.75f,
+                                dampingRatio = 0.72f,
                                 stiffness = Spring.StiffnessMedium
                             ),
                             label = "dock_indicator_x"
@@ -197,12 +199,20 @@ private fun PixelDockTabItem(
     val tabShape = RoundedCornerShape(11.dp)
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.90f)
     val iconScale by animateFloatAsState(
-        targetValue = if (item.selected) 1.14f else 1.0f,
+        targetValue = if (item.selected) 1.15f else 1.0f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
         label = "dock_icon_scale"
+    )
+    val iconJumpY by animateDpAsState(
+        targetValue = if (item.selected) (-1.5).dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "dock_icon_jump"
     )
     val tintColor by animateColorAsState(
         targetValue = when {
@@ -234,17 +244,27 @@ private fun PixelDockTabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (item.selected) item.selectedIcon else item.unselectedIcon,
-            contentDescription = item.label,
-            tint = tintColor,
-            modifier = Modifier
-                .size(22.dp)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                }
-        )
+        AnimatedContent(
+            targetState = item.selected,
+            transitionSpec = {
+                (scaleIn(animationSpec = tween(160), initialScale = 0.72f) + fadeIn(tween(140)))
+                    .togetherWith(scaleOut(animationSpec = tween(110), targetScale = 0.72f) + fadeOut(tween(100)))
+            },
+            label = "dock_tab_icon"
+        ) { selected ->
+            PixelIcon(
+                type = if (selected) item.selectedIcon else item.unselectedIcon,
+                contentDescription = item.label,
+                tint = tintColor,
+                modifier = Modifier
+                    .size(21.dp)
+                    .offset(y = iconJumpY)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
+            )
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = item.label,

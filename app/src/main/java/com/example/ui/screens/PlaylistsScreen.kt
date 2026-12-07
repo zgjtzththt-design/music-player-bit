@@ -13,13 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +33,10 @@ import com.example.ui.MainUiState
 import com.example.ui.components.PixelBadge
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
+import com.example.ui.components.PixelEntranceBox
+import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
+import com.example.ui.components.PixelIconType
 import com.example.ui.components.formatDurationMs
 import com.example.ui.components.playlistIconForIndex
 import com.example.ui.theme.PixelInk
@@ -74,7 +72,7 @@ fun PlaylistsScreen(
             )
             PixelButton(
                 text = stringResource(R.string.new_playlist),
-                icon = Icons.Rounded.Add,
+                icon = PixelIconType.ADD,
                 onClick = onCreatePlaylistClick,
                 containerColor = colors.cyan,
                 contentColor = Color.White,
@@ -101,11 +99,11 @@ fun PlaylistsScreen(
                                 .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.FolderOpen,
+                            PixelIcon(
+                                type = PixelIconType.FOLDER_OPEN,
                                 contentDescription = stringResource(R.string.empty_playlists_title),
                                 tint = colors.ink,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(36.dp)
                             )
                         }
                         Text(
@@ -131,48 +129,49 @@ fun PlaylistsScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(state.playlists, key = { it.playlist.id }) { item ->
+                itemsIndexed(state.playlists, key = { _, it -> it.playlist.id }) { idx, item ->
                     val cardBg = colors.cardColors[item.playlist.colorIndex.mod(colors.cardColors.size)]
-                    PixelCard(
-                        containerColor = cardBg,
-                        onClick = { onOpenPlaylist(item.playlist.id) },
-                        modifier = Modifier.testTag("playlist_card_${item.playlist.id}")
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    PixelEntranceBox(index = idx) {
+                        PixelCard(
+                            containerColor = cardBg,
+                            onClick = { onOpenPlaylist(item.playlist.id) },
+                            modifier = Modifier.testTag("playlist_card_${item.playlist.id}")
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.folderSurface)
-                                        .border(1.5.dp, colors.border, RoundedCornerShape(8.dp)),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = playlistIconForIndex(item.playlist.pixelIconIndex),
-                                        contentDescription = null,
-                                        tint = colors.ink,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.folderSurface)
+                                            .border(1.5.dp, colors.border, RoundedCornerShape(8.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        PixelIcon(
+                                            type = playlistIconForIndex(item.playlist.pixelIconIndex),
+                                            contentDescription = null,
+                                            tint = colors.ink,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    if (item.tracks.isNotEmpty()) {
+                                        PixelIconButton(
+                                            icon = PixelIconType.PLAY,
+                                            contentDescription = stringResource(R.string.cd_play),
+                                            onClick = { onPlayPlaylist(item) },
+                                            containerColor = colors.coral,
+                                            iconTint = Color.White,
+                                            size = 40.dp
+                                        )
+                                    }
                                 }
-                                if (item.tracks.isNotEmpty()) {
-                                    PixelIconButton(
-                                        icon = Icons.Rounded.PlayArrow,
-                                        contentDescription = stringResource(R.string.cd_play),
-                                        onClick = { onPlayPlaylist(item) },
-                                        containerColor = colors.coral,
-                                        iconTint = Color.White,
-                                        size = 40.dp
-                                    )
-                                }
-                            }
 
                             Text(
                                 text = item.playlist.name,
@@ -217,6 +216,7 @@ fun PlaylistsScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

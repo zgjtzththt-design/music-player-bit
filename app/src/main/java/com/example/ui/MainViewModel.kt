@@ -52,7 +52,8 @@ data class MainUiState(
     val searchQuery: String = "",
     val libraryFilter: LibraryFilter = LibraryFilter.ALL,
     val isImporting: Boolean = false,
-    val isSyncingFolders: Boolean = false
+    val isSyncingFolders: Boolean = false,
+    val isScanningDeviceAudio: Boolean = false
 ) {
     val offlineReadyCount: Int
         get() = allTracks.count { it.isOfflineAvailable }
@@ -69,6 +70,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val libraryFilterFlow = MutableStateFlow(LibraryFilter.ALL)
     private val isImportingFlow = MutableStateFlow(false)
     private val isSyncingFoldersFlow = MutableStateFlow(false)
+    private val isScanningDeviceAudioFlow = MutableStateFlow(false)
     private val offlineBytesFlow = MutableStateFlow(0L)
 
     private val _events = MutableSharedFlow<UiMessageEvent>()
@@ -100,6 +102,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val filter: LibraryFilter,
         val isImporting: Boolean,
         val isSyncingFolders: Boolean,
+        val isScanningDeviceAudio: Boolean,
         val offlineBytes: Long
     )
 
@@ -107,10 +110,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         searchQueryFlow,
         libraryFilterFlow,
         isImportingFlow,
-        isSyncingFoldersFlow,
+        combine(isSyncingFoldersFlow, isScanningDeviceAudioFlow) { syncing, scanning -> syncing to scanning },
         offlineBytesFlow
-    ) { query, filter, importing, syncing, bytes ->
-        FilterBundle(query, filter, importing, syncing, bytes)
+    ) { query, filter, importing, (syncing, scanning), bytes ->
+        FilterBundle(query, filter, importing, syncing, scanning, bytes)
     }
 
     val uiState: StateFlow<MainUiState> = combine(
@@ -163,7 +166,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             searchQuery = filterBundle.query,
             libraryFilter = filterBundle.filter,
             isImporting = filterBundle.isImporting,
-            isSyncingFolders = filterBundle.isSyncingFolders
+            isSyncingFolders = filterBundle.isSyncingFolders,
+            isScanningDeviceAudio = filterBundle.isScanningDeviceAudio
         )
     }.stateIn(
         scope = viewModelScope,
@@ -357,6 +361,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _events.emit(UiMessageEvent(R.string.import_success_format, formatInt = added))
             } else if (!silent) {
                 _events.emit(UiMessageEvent(R.string.sync_up_to_date_msg))
+            }
+        }
+    }
+
+    fun scanDeviceAudioLibrary(silent: Boolean = true) {
+        if (isScanningDeviceAudioFlow.value) return
+        viewModelScope.launch {
+            isScanningDeviceAudioFlow.value = true
+            val added = repository.scanDeviceAudioLibrary()
+            isScanningDeviceAudioFlow.value = false
+            if (added > 0) {
+                _events.emit(UiMessageEvent(R.string.device_scan_found_format, formatInt = added))
+            } else if (!silent) {
+                _events.emit(UiMessageEvent(R.string.device_scan_none_msg))
             }
         }
     }

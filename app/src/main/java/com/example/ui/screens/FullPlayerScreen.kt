@@ -1,11 +1,23 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,27 +38,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,9 +51,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,10 +72,12 @@ import com.example.ui.components.PixelArtwork
 import com.example.ui.components.PixelBadge
 import com.example.ui.components.PixelCard
 import com.example.ui.components.PixelEqualizerBars
+import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
+import com.example.ui.components.PixelIconType
 import com.example.ui.components.PixelSeekBar
 import com.example.ui.components.formatDurationMs
-import com.example.ui.components.pixelAtmosphericBackground
+import com.example.ui.components.rememberTrackCoverPalette
 import com.example.ui.theme.PixelInk
 import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.PixelTimerTextStyle
@@ -117,8 +116,8 @@ fun FullPlayerScreen(
 
     val pulseTransition = rememberInfiniteTransition(label = "player_glow")
     val glowAlpha by pulseTransition.animateFloat(
-        initialValue = 0.16f,
-        targetValue = 0.34f,
+        initialValue = 0.18f,
+        targetValue = 0.38f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1500),
             repeatMode = RepeatMode.Reverse
@@ -126,10 +125,71 @@ fun FullPlayerScreen(
         label = "glow_alpha"
     )
 
+    val coverPalette = rememberTrackCoverPalette(track)
+    val blendedPrimary by animateColorAsState(
+        targetValue = coverPalette.primary,
+        animationSpec = tween(durationMillis = 550),
+        label = "cover_blend_primary"
+    )
+    val blendedSecondary by animateColorAsState(
+        targetValue = coverPalette.secondary,
+        animationSpec = tween(durationMillis = 550),
+        label = "cover_blend_secondary"
+    )
+
+    val backgroundModifier = if (colors.isPureDark) {
+        Modifier.background(PureBlack)
+    } else {
+        val topMix = lerp(colors.skyBgGlow, blendedPrimary, if (colors.isDark) 0.56f else 0.44f)
+        val midMix = lerp(colors.skyBg, blendedSecondary, if (colors.isDark) 0.40f else 0.34f)
+        val bottomMix = lerp(colors.skyBg, blendedPrimary, if (colors.isDark) 0.24f else 0.18f)
+        val gridDotColor = lerp(colors.cyan, blendedPrimary, 0.72f)
+            .copy(alpha = if (colors.isDark) 0.10f else 0.12f)
+
+        Modifier
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(topMix, midMix, bottomMix)
+                )
+            )
+            .drawBehind {
+                val auraCenter = Offset(size.width * 0.5f, size.height * 0.34f)
+                val auraRadius = (size.minDimension * 0.85f).coerceAtLeast(1f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            blendedPrimary.copy(alpha = if (colors.isDark) 0.30f else 0.25f),
+                            blendedSecondary.copy(alpha = if (colors.isDark) 0.16f else 0.13f),
+                            Color.Transparent
+                        ),
+                        center = auraCenter,
+                        radius = auraRadius
+                    ),
+                    radius = auraRadius,
+                    center = auraCenter
+                )
+                val step = 28.dp.toPx()
+                val dotRadius = 1.3.dp.toPx()
+                var y = step / 2f
+                while (y < size.height) {
+                    var x = step / 2f
+                    while (x < size.width) {
+                        drawCircle(
+                            color = gridDotColor,
+                            radius = dotRadius,
+                            center = Offset(x, y)
+                        )
+                        x += step
+                    }
+                    y += step
+                }
+            }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pixelAtmosphericBackground()
+            .then(backgroundModifier)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -146,7 +206,7 @@ fun FullPlayerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 PixelIconButton(
-                    icon = Icons.Rounded.KeyboardArrowDown,
+                    icon = PixelIconType.CHEVRON_DOWN,
                     contentDescription = stringResource(R.string.cd_close_player),
                     onClick = onClose,
                     containerColor = colors.surfaceCard,
@@ -170,7 +230,7 @@ fun FullPlayerScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box {
                         PixelIconButton(
-                            icon = Icons.Rounded.Bedtime,
+                            icon = PixelIconType.BEDTIME,
                             contentDescription = stringResource(R.string.sleep_timer),
                             onClick = { showSleepMenu = true },
                             containerColor = if (playback.sleepTimerRemainingSec != null) colors.yellow else colors.surfaceCard,
@@ -208,7 +268,7 @@ fun FullPlayerScreen(
                     }
 
                     PixelIconButton(
-                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        icon = PixelIconType.QUEUE,
                         contentDescription = stringResource(R.string.queue_title),
                         onClick = { showQueue = !showQueue },
                         containerColor = if (showQueue) colors.cyanLight else colors.surfaceCard,
@@ -230,271 +290,340 @@ fun FullPlayerScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            if (showQueue) {
-                Text(
-                    text = stringResource(R.string.queue_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.ink,
-                    modifier = Modifier.align(Alignment.Start)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    itemsIndexed(queueTracks, key = { idx, item -> "${item.id}_$idx" }) { index, qTrack ->
-                        val active = index == playback.currentIndex
-                        PixelCard(
-                            containerColor = when {
-                                colors.isPureDark -> PureBlack
-                                active -> colors.cyanLight
-                                else -> colors.surfaceCard
-                            },
-                            borderColor = if (active) colors.cyan else colors.border,
-                            borderWidth = if (colors.isPureDark && active) 3.dp else 2.dp,
-                            shadowOffset = 2.dp,
-                            onClick = { onPlayQueueItem(index) },
-                            contentPadding = PaddingValues(10.dp)
+            AnimatedContent(
+                targetState = showQueue,
+                transitionSpec = {
+                    (fadeIn(tween(200)) + scaleIn(animationSpec = tween(220), initialScale = 0.96f))
+                        .togetherWith(fadeOut(tween(150)) + scaleOut(animationSpec = tween(160), targetScale = 0.96f))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                label = "player_queue_switch"
+            ) { queueVisible ->
+                if (queueVisible) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Text(
+                            text = stringResource(R.string.queue_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.ink,
+                            modifier = Modifier.align(Alignment.Start)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                            itemsIndexed(queueTracks, key = { idx, item -> "${item.id}_$idx" }) { index, qTrack ->
+                                val active = index == playback.currentIndex
+                                PixelCard(
+                                    containerColor = when {
+                                        colors.isPureDark -> PureBlack
+                                        active -> colors.cyanLight
+                                        else -> colors.surfaceCard
+                                    },
+                                    borderColor = if (active) colors.cyan else colors.border,
+                                    borderWidth = if (colors.isPureDark && active) 3.dp else 2.dp,
+                                    shadowOffset = 2.dp,
+                                    onClick = { onPlayQueueItem(index) },
+                                    contentPadding = PaddingValues(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        PixelArtwork(track = qTrack, size = 40.dp, isPlaying = active && playback.isPlaying)
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = qTrack.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = qTrack.artist,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.mutedText,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Text(
+                                            text = formatDurationMs(qTrack.durationMs),
+                                            style = PixelTimerTextStyle,
+                                            color = colors.mutedText
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        val heroCardContainer = if (colors.isPureDark) {
+                            PureBlack
+                        } else {
+                            lerp(colors.creamSurface, blendedPrimary, if (colors.isDark) 0.28f else 0.20f)
+                        }
+                        val heroCardBorder = if (colors.isPureDark) {
+                            colors.border
+                        } else {
+                            lerp(colors.border, blendedPrimary, if (playback.isPlaying) 0.78f else 0.45f)
+                        }
+                        PixelCard(
+                            containerColor = heroCardContainer,
+                            borderColor = heroCardBorder,
+                            shadowOffset = 6.dp,
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (colors.isPureDark) {
+                                            Modifier.background(PureBlack)
+                                        } else {
+                                            Modifier.background(
+                                                Brush.radialGradient(
+                                                    colors = listOf(
+                                                        blendedPrimary.copy(alpha = if (playback.isPlaying) glowAlpha else 0.16f),
+                                                        blendedSecondary.copy(alpha = if (playback.isPlaying) glowAlpha * 0.55f else 0.08f),
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                    .padding(18.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                PixelArtwork(track = qTrack, size = 40.dp, isPlaying = active && playback.isPlaying)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    AnimatedContent(
+                                        targetState = track,
+                                        transitionSpec = {
+                                            (slideInHorizontally(tween(240)) { it / 4 } + scaleIn(animationSpec = tween(240), initialScale = 0.92f) + fadeIn(tween(200)))
+                                                .togetherWith(slideOutHorizontally(tween(180)) { -it / 4 } + scaleOut(animationSpec = tween(180), targetScale = 0.92f) + fadeOut(tween(150)))
+                                        },
+                                        label = "full_player_artwork_switch"
+                                    ) { currentTrack ->
+                                        PixelArtwork(
+                                            track = currentTrack,
+                                            size = 210.dp,
+                                            isPlaying = false,
+                                            animateBeat = playback.isPlaying,
+                                            accentBorderColor = blendedPrimary
+                                        )
+                                    }
+
+                                    PixelEqualizerBars(
+                                        isPlaying = playback.isPlaying,
+                                        barCount = 9,
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.65f)
+                                            .height(34.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnimatedContent(
+                                targetState = track,
+                                transitionSpec = {
+                                    fadeIn(tween(200)).togetherWith(fadeOut(tween(150)))
+                                },
+                                modifier = Modifier.weight(1f),
+                                label = "full_player_meta"
+                            ) { displayTrack ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = qTrack.title,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = displayTrack.title,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
                                         color = colors.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = qTrack.artist,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = "${displayTrack.artist} • ${displayTrack.album}",
+                                        style = MaterialTheme.typography.bodyMedium,
                                         color = colors.mutedText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                            }
+
+                            if (track.sourceType == TrackSourceType.IMPORTED) {
+                                PixelActionIconButton(
+                                    onClick = onToggleOffline,
+                                    modifier = Modifier.testTag("player_offline_btn")
+                                ) {
+                                    PixelIcon(
+                                        type = if (track.isOfflineAvailable) PixelIconType.CLOUD_DONE else PixelIconType.CLOUD_DOWNLOAD,
+                                        contentDescription = stringResource(R.string.save_offline),
+                                        tint = if (track.isOfflineAvailable) colors.mint else colors.ink,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+
+                            val favPop by animateFloatAsState(
+                                targetValue = if (track.isFavorite) 1.18f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "player_fav_pop"
+                            )
+                            PixelActionIconButton(
+                                onClick = onToggleFavorite,
+                                modifier = Modifier.testTag("player_favorite_btn")
+                            ) {
+                                PixelIcon(
+                                    type = if (track.isFavorite) PixelIconType.HEART_FILLED else PixelIconType.HEART_OUTLINE,
+                                    contentDescription = stringResource(R.string.cd_favorite),
+                                    tint = if (track.isFavorite) colors.coral else colors.mutedText,
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .graphicsLayer {
+                                            scaleX = favPop
+                                            scaleY = favPop
+                                        }
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            PixelSeekBar(
+                                value = displayPosMs.toFloat(),
+                                onValueChange = {
+                                    isSeeking = true
+                                    sliderDragMs = it
+                                },
+                                onValueChangeFinished = {
+                                    isSeeking = false
+                                    onSeekTo(sliderDragMs.toLong())
+                                },
+                                valueRange = 0f..totalMs.toFloat(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("player_seek_slider")
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Text(
-                                    text = formatDurationMs(qTrack.durationMs),
+                                    text = formatDurationMs(displayPosMs),
+                                    style = PixelTimerTextStyle,
+                                    color = colors.ink
+                                )
+                                Text(
+                                    text = formatDurationMs(totalMs),
                                     style = PixelTimerTextStyle,
                                     color = colors.mutedText
                                 )
                             }
                         }
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    PixelCard(
-                        containerColor = colors.creamSurface,
-                        borderColor = if (playback.isPlaying) colors.cyan else colors.border,
-                        shadowOffset = 6.dp,
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(
-                                    if (colors.isPureDark) {
-                                        Modifier.background(PureBlack)
-                                    } else {
-                                        Modifier.background(
-                                            Brush.radialGradient(
-                                                colors = listOf(
-                                                    colors.cyan.copy(alpha = if (playback.isPlaying) glowAlpha else 0.08f),
-                                                    colors.coral.copy(alpha = if (playback.isPlaying) glowAlpha * 0.4f else 0.02f),
-                                                    Color.Transparent
-                                                )
-                                            )
-                                        )
-                                    }
-                                )
-                                .padding(18.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                PixelArtwork(
-                                    track = track,
-                                    size = 210.dp,
-                                    isPlaying = false
-                                )
 
-                                PixelEqualizerBars(
-                                    isPlaying = playback.isPlaying,
-                                    barCount = 9,
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.65f)
-                                        .height(34.dp)
-                                )
-                            }
-                        }
-                    }
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = track.title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${track.artist} • ${track.album}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.mutedText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (track.sourceType == TrackSourceType.IMPORTED) {
-                            PixelActionIconButton(
-                                onClick = onToggleOffline,
-                                modifier = Modifier.testTag("player_offline_btn")
-                            ) {
-                                Icon(
-                                    imageVector = if (track.isOfflineAvailable) Icons.Rounded.CloudDone else Icons.Outlined.CloudDownload,
-                                    contentDescription = stringResource(R.string.save_offline),
-                                    tint = if (track.isOfflineAvailable) colors.mint else colors.ink
-                                )
-                            }
-                        }
-
-                        PixelActionIconButton(
-                            onClick = onToggleFavorite,
-                            modifier = Modifier.testTag("player_favorite_btn")
-                        ) {
-                            Icon(
-                                imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                                contentDescription = stringResource(R.string.cd_favorite),
-                                tint = if (track.isFavorite) colors.coral else colors.mutedText
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        PixelSeekBar(
-                            value = displayPosMs.toFloat(),
-                            onValueChange = {
-                                isSeeking = true
-                                sliderDragMs = it
-                            },
-                            onValueChangeFinished = {
-                                isSeeking = false
-                                onSeekTo(sliderDragMs.toLong())
-                            },
-                            valueRange = 0f..totalMs.toFloat(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("player_seek_slider")
-                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = formatDurationMs(displayPosMs),
-                                style = PixelTimerTextStyle,
-                                color = colors.ink
+                            PixelActionIconButton(
+                                onClick = onToggleShuffle,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("player_shuffle_btn")
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.SHUFFLE,
+                                    contentDescription = stringResource(R.string.shuffle_label),
+                                    tint = if (playback.shuffleEnabled) colors.cyan else colors.mutedText,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            PixelIconButton(
+                                icon = PixelIconType.SKIP_PREV,
+                                contentDescription = stringResource(R.string.cd_previous),
+                                onClick = onSkipPrevious,
+                                containerColor = colors.surfaceCard,
+                                size = 54.dp,
+                                modifier = Modifier.testTag("player_prev_btn")
                             )
-                            Text(
-                                text = formatDurationMs(totalMs),
-                                style = PixelTimerTextStyle,
-                                color = colors.mutedText
+
+                            PixelIconButton(
+                                icon = if (playback.isPlaying) PixelIconType.PAUSE else PixelIconType.PLAY,
+                                contentDescription = stringResource(
+                                    if (playback.isPlaying) R.string.cd_pause else R.string.cd_play
+                                ),
+                                onClick = onTogglePlayPause,
+                                containerColor = colors.coral,
+                                iconTint = Color.White,
+                                size = 68.dp,
+                                modifier = Modifier.testTag("player_play_pause_btn")
                             )
-                        }
-                    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PixelActionIconButton(
-                            onClick = onToggleShuffle,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("player_shuffle_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shuffle,
-                                contentDescription = stringResource(R.string.shuffle_label),
-                                tint = if (playback.shuffleEnabled) colors.cyan else colors.mutedText
+                            PixelIconButton(
+                                icon = PixelIconType.SKIP_NEXT,
+                                contentDescription = stringResource(R.string.cd_next),
+                                onClick = onSkipNext,
+                                containerColor = colors.surfaceCard,
+                                size = 54.dp,
+                                modifier = Modifier.testTag("player_next_btn")
                             )
-                        }
 
-                        PixelIconButton(
-                            icon = Icons.Rounded.SkipPrevious,
-                            contentDescription = stringResource(R.string.cd_previous),
-                            onClick = onSkipPrevious,
-                            containerColor = colors.surfaceCard,
-                            size = 54.dp,
-                            modifier = Modifier.testTag("player_prev_btn")
-                        )
-
-                        PixelIconButton(
-                            icon = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(
-                                if (playback.isPlaying) R.string.cd_pause else R.string.cd_play
-                            ),
-                            onClick = onTogglePlayPause,
-                            containerColor = colors.coral,
-                            iconTint = Color.White,
-                            size = 68.dp,
-                            modifier = Modifier.testTag("player_play_pause_btn")
-                        )
-
-                        PixelIconButton(
-                            icon = Icons.Rounded.SkipNext,
-                            contentDescription = stringResource(R.string.cd_next),
-                            onClick = onSkipNext,
-                            containerColor = colors.surfaceCard,
-                            size = 54.dp,
-                            modifier = Modifier.testTag("player_next_btn")
-                        )
-
-                        PixelActionIconButton(
-                            onClick = onCycleRepeat,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("player_repeat_btn")
-                        ) {
-                            Icon(
-                                imageVector = if (playback.repeatMode == RepeatModeOption.ONE) {
-                                    Icons.Rounded.RepeatOne
-                                } else {
-                                    Icons.Rounded.Repeat
-                                },
-                                contentDescription = stringResource(R.string.repeat_label),
-                                tint = if (playback.repeatMode != RepeatModeOption.OFF) colors.cyan else colors.mutedText
-                            )
+                            PixelActionIconButton(
+                                onClick = onCycleRepeat,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("player_repeat_btn")
+                            ) {
+                                AnimatedContent(
+                                    targetState = playback.repeatMode,
+                                    transitionSpec = {
+                                        (scaleIn(animationSpec = tween(150), initialScale = 0.72f) + fadeIn(tween(120)))
+                                            .togetherWith(scaleOut(animationSpec = tween(100), targetScale = 0.72f) + fadeOut(tween(90)))
+                                    },
+                                    label = "player_repeat_anim"
+                                ) { repeatMode ->
+                                    PixelIcon(
+                                        type = if (repeatMode == RepeatModeOption.ONE) {
+                                            PixelIconType.REPEAT_ONE
+                                        } else {
+                                            PixelIconType.REPEAT
+                                        },
+                                        contentDescription = stringResource(R.string.repeat_label),
+                                        tint = if (repeatMode != RepeatModeOption.OFF) colors.cyan else colors.mutedText,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -127,4 +127,20 @@
     <string name="sync_up_to_date_msg">All linked folders are up to date</string>
     <string name="syncing_folders">Scanning local folders…</string>
     <string name="remove_folder_cd">Remove folder</string>
+
+    <!-- Volume Side Bar -->
+    <string name="volume_short_label">VOL</string>
+    <string name="cd_volume_up">Increase volume</string>
+    <string name="cd_volume_down">Decrease volume</string>
+    <string name="cd_volume_mute">Mute volume</string>
+    <string name="cd_volume_unmute">Unmute volume</string>
+
+    <!-- Device Audio Permission & Scan -->
+    <string name="device_audio_permission_title">Device Audio Files</string>
+    <string name="device_audio_permission_desc">Allow access to automatically find and play audio files stored on your device</string>
+    <string name="grant_audio_access_btn">Allow Access</string>
+    <string name="scan_device_audio_btn">Scan Device Audio</string>
+    <string name="scanning_device_audio">Scanning device…</string>
+    <string name="device_scan_found_format">Added %1$d audio file(s) from device</string>
+    <string name="device_scan_none_msg">No new audio files found on device</string>
 </resources>

@@ -127,4 +127,20 @@
     <string name="sync_up_to_date_msg">Las carpetas vinculadas están al día</string>
     <string name="syncing_folders">Escaneando carpetas locales…</string>
     <string name="remove_folder_cd">Quitar carpeta</string>
+
+    <!-- Volume Side Bar -->
+    <string name="volume_short_label">VOL</string>
+    <string name="cd_volume_up">Subir volumen</string>
+    <string name="cd_volume_down">Bajar volumen</string>
+    <string name="cd_volume_mute">Silenciar</string>
+    <string name="cd_volume_unmute">Activar sonido</string>
+
+    <!-- Device Audio Permission & Scan -->
+    <string name="device_audio_permission_title">Archivos de audio</string>
+    <string name="device_audio_permission_desc">Permite el acceso para detectar y reproducir música guardada en tu dispositivo</string>
+    <string name="grant_audio_access_btn">Permitir acceso</string>
+    <string name="scan_device_audio_btn">Escanear dispositivo</string>
+    <string name="scanning_device_audio">Escaneando dispositivo…</string>
+    <string name="device_scan_found_format">Se añadieron %1$d pista(s) del dispositivo</string>
+    <string name="device_scan_none_msg">No se encontraron nuevas pistas en el dispositivo</string>
 </resources>

@@ -1,14 +1,6 @@
 package com.example.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.ui.graphics.vector.ImageVector
 
 fun formatDurationMs(ms: Long): String {
     val totalSeconds = (ms.coerceAtLeast(0L) / 1000L).toInt()
@@ -31,15 +23,15 @@ fun resolveBundledCoverDrawable(resName: String?): Int? {
     return null
 }
 
-val PlaylistPixelIcons: List<ImageVector> = listOf(
-    Icons.Rounded.Folder,
-    Icons.AutoMirrored.Rounded.QueueMusic,
-    Icons.Rounded.LibraryMusic,
-    Icons.Rounded.Album,
-    Icons.Rounded.Headphones,
-    Icons.Rounded.MusicNote
+val PlaylistPixelIcons: List<PixelIconType> = listOf(
+    PixelIconType.FOLDER,
+    PixelIconType.QUEUE,
+    PixelIconType.LIBRARY,
+    PixelIconType.ALBUM,
+    PixelIconType.HEADPHONES,
+    PixelIconType.MUSIC_NOTE
 )
 
-fun playlistIconForIndex(index: Int): ImageVector {
+fun playlistIconForIndex(index: Int): PixelIconType {
     return PlaylistPixelIcons[index.mod(PlaylistPixelIcons.size)]
 }

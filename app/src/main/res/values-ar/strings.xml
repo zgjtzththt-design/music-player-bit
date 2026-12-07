@@ -127,4 +127,20 @@
     <string name="sync_up_to_date_msg">جميع المجلدات المربوطة محدّثة</string>
     <string name="syncing_folders">جارٍ فحص المجلدات المحلية…</string>
     <string name="remove_folder_cd">إزالة المجلد</string>
+
+    <!-- Volume Side Bar -->
+    <string name="volume_short_label">صوت</string>
+    <string name="cd_volume_up">رفع الصوت</string>
+    <string name="cd_volume_down">خفض الصوت</string>
+    <string name="cd_volume_mute">كتم الصوت</string>
+    <string name="cd_volume_unmute">إلغاء كتم الصوت</string>
+
+    <!-- Device Audio Permission & Scan -->
+    <string name="device_audio_permission_title">ملفات الصوت على الجهاز</string>
+    <string name="device_audio_permission_desc">اسمح بالوصول للعثور على الملفات الصوتية في جهازك وتشغيلها تلقائياً</string>
+    <string name="grant_audio_access_btn">سماح بالوصول</string>
+    <string name="scan_device_audio_btn">فحص صوتيات الجهاز</string>
+    <string name="scanning_device_audio">جارٍ فحص الجهاز…</string>
+    <string name="device_scan_found_format">تمت إضافة %1$d ملفاً صوتياً من الجهاز</string>
+    <string name="device_scan_none_msg">لا توجد ملفات صوتية جديدة على الجهاز</string>
 </resources>

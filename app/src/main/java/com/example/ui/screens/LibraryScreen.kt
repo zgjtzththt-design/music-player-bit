@@ -16,18 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +43,10 @@ import com.example.data.model.LibraryFilter
 import com.example.ui.MainUiState
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
+import com.example.ui.components.PixelEntranceBox
+import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
+import com.example.ui.components.PixelIconType
 import com.example.ui.components.TrackRowCard
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.theme.PixelInk
@@ -98,12 +93,22 @@ fun LibraryScreen(
                         )
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.ink)
+                        PixelIcon(
+                            type = PixelIconType.SEARCH,
+                            contentDescription = null,
+                            tint = colors.ink,
+                            modifier = Modifier.size(20.dp)
+                        )
                     },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { onSearchChange("") }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = null, tint = colors.mutedText)
+                                PixelIcon(
+                                    type = PixelIconType.CLEAR,
+                                    contentDescription = null,
+                                    tint = colors.mutedText,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
                     },
@@ -163,7 +168,7 @@ fun LibraryScreen(
             ) {
                 PixelButton(
                     text = stringResource(R.string.btn_import_audio),
-                    icon = Icons.Rounded.AddCircleOutline,
+                    icon = PixelIconType.ADD_CIRCLE,
                     onClick = onImportAudio,
                     containerColor = colors.coral,
                     contentColor = Color.White,
@@ -173,7 +178,7 @@ fun LibraryScreen(
                 )
                 PixelButton(
                     text = stringResource(R.string.add_watched_folder),
-                    icon = Icons.Rounded.CreateNewFolder,
+                    icon = PixelIconType.NEW_FOLDER,
                     onClick = onLinkFolder,
                     containerColor = colors.cyan,
                     contentColor = Color.White,
@@ -183,7 +188,7 @@ fun LibraryScreen(
                 )
                 if (state.watchedFolders.isNotEmpty()) {
                     PixelIconButton(
-                        icon = Icons.Rounded.Sync,
+                        icon = PixelIconType.SYNC,
                         contentDescription = stringResource(R.string.sync_folders_now),
                         onClick = onSyncFoldersNow,
                         containerColor = colors.mintLight,
@@ -236,11 +241,11 @@ fun LibraryScreen(
                                 .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.LibraryMusic,
+                            PixelIcon(
+                                type = PixelIconType.LIBRARY,
                                 contentDescription = stringResource(R.string.empty_library_title),
                                 tint = colors.ink,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(36.dp)
                             )
                         }
                         Text(
@@ -264,17 +269,19 @@ fun LibraryScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(state.filteredLibraryTracks, key = { it.id }) { track ->
-                    TrackRowCard(
-                        track = track,
-                        isCurrentTrack = state.currentTrack?.id == track.id,
-                        isPlaying = state.playback.isPlaying,
-                        onPlayClick = { onPlayTrack(track, state.filteredLibraryTracks) },
-                        onToggleFavorite = { onToggleFavorite(track.id) },
-                        onToggleOffline = { onToggleOffline(track) },
-                        onAddToPlaylist = { onAddToPlaylist(track) },
-                        onDeleteTrack = { onDeleteTrack(track) }
-                    )
+                itemsIndexed(state.filteredLibraryTracks, key = { _, it -> it.id }) { idx, track ->
+                    PixelEntranceBox(index = idx) {
+                        TrackRowCard(
+                            track = track,
+                            isCurrentTrack = state.currentTrack?.id == track.id,
+                            isPlaying = state.playback.isPlaying,
+                            onPlayClick = { onPlayTrack(track, state.filteredLibraryTracks) },
+                            onToggleFavorite = { onToggleFavorite(track.id) },
+                            onToggleOffline = { onToggleOffline(track) },
+                            onAddToPlaylist = { onAddToPlaylist(track) },
+                            onDeleteTrack = { onDeleteTrack(track) }
+                        )
+                    }
                 }
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }

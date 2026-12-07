@@ -18,11 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +43,9 @@ import com.example.ui.MainUiState
 import com.example.ui.components.PixelBadge
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
+import com.example.ui.components.PixelEntranceBox
+import com.example.ui.components.PixelIcon
+import com.example.ui.components.PixelIconType
 import com.example.ui.components.TrackRowCard
 import com.example.ui.components.playlistIconForIndex
 import com.example.ui.components.pureMonochromeColorFilter
@@ -168,7 +168,7 @@ fun HomeScreen(
                     ) {
                         PixelButton(
                             text = stringResource(R.string.btn_play_all),
-                            icon = Icons.Rounded.PlayArrow,
+                            icon = PixelIconType.PLAY,
                             onClick = onPlayAll,
                             enabled = state.visibleTracks.isNotEmpty(),
                             containerColor = colors.coral,
@@ -179,7 +179,7 @@ fun HomeScreen(
                         )
                         PixelButton(
                             text = stringResource(R.string.btn_import_audio),
-                            icon = Icons.Rounded.AddCircleOutline,
+                            icon = PixelIconType.ADD_CIRCLE,
                             onClick = onImportAudio,
                             containerColor = colors.cyan,
                             contentColor = Color.White,
@@ -222,16 +222,18 @@ fun HomeScreen(
                     color = colors.ink
                 )
             }
-            items(imported.take(5), key = { "imp_${it.id}" }) { track ->
-                TrackRowCard(
-                    track = track,
-                    isCurrentTrack = state.currentTrack?.id == track.id,
-                    isPlaying = state.playback.isPlaying,
-                    onPlayClick = { onPlayTrack(track, state.visibleTracks) },
-                    onToggleFavorite = { onToggleFavorite(track.id) },
-                    onToggleOffline = { onToggleOffline(track) },
-                    onAddToPlaylist = { onAddToPlaylist(track) }
-                )
+            itemsIndexed(imported.take(5), key = { _, it -> "imp_${it.id}" }) { idx, track ->
+                PixelEntranceBox(index = idx) {
+                    TrackRowCard(
+                        track = track,
+                        isCurrentTrack = state.currentTrack?.id == track.id,
+                        isPlaying = state.playback.isPlaying,
+                        onPlayClick = { onPlayTrack(track, state.visibleTracks) },
+                        onToggleFavorite = { onToggleFavorite(track.id) },
+                        onToggleOffline = { onToggleOffline(track) },
+                        onAddToPlaylist = { onAddToPlaylist(track) }
+                    )
+                }
             }
         }
 
@@ -243,16 +245,18 @@ fun HomeScreen(
                     color = colors.ink
                 )
             }
-            items(bundled, key = { "bnd_${it.id}" }) { track ->
-                TrackRowCard(
-                    track = track,
-                    isCurrentTrack = state.currentTrack?.id == track.id,
-                    isPlaying = state.playback.isPlaying,
-                    onPlayClick = { onPlayTrack(track, state.visibleTracks) },
-                    onToggleFavorite = { onToggleFavorite(track.id) },
-                    onToggleOffline = { onToggleOffline(track) },
-                    onAddToPlaylist = { onAddToPlaylist(track) }
-                )
+            itemsIndexed(bundled, key = { _, it -> "bnd_${it.id}" }) { idx, track ->
+                PixelEntranceBox(index = idx) {
+                    TrackRowCard(
+                        track = track,
+                        isCurrentTrack = state.currentTrack?.id == track.id,
+                        isPlaying = state.playback.isPlaying,
+                        onPlayClick = { onPlayTrack(track, state.visibleTracks) },
+                        onToggleFavorite = { onToggleFavorite(track.id) },
+                        onToggleOffline = { onToggleOffline(track) },
+                        onAddToPlaylist = { onAddToPlaylist(track) }
+                    )
+                }
             }
         }
 
@@ -288,8 +292,8 @@ private fun QuickPlaylistCard(
                         .border(1.5.dp, colors.border, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = playlistIconForIndex(item.playlist.pixelIconIndex),
+                    PixelIcon(
+                        type = playlistIconForIndex(item.playlist.pixelIconIndex),
                         contentDescription = null,
                         tint = colors.ink,
                         modifier = Modifier.size(20.dp)

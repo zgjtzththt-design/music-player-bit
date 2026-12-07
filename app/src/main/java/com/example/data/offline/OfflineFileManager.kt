@@ -218,4 +218,137 @@ class OfflineFileManager(private val context: Context) {
             }
             discovered
         }
+
+    suspend fun scanDeviceMediaStoreAudio(): List<DeviceAudioItem> = withContext(Dispatchers.IO) {
+        val results = mutableListOf<DeviceAudioItem>()
+        val collection = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            android.provider.MediaStore.Audio.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL)
+        } else {
+            android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+
+        val projection = arrayOf(
+            android.provider.MediaStore.Audio.Media._ID,
+            android.provider.MediaStore.Audio.Media.TITLE,
+            android.provider.MediaStore.Audio.Media.ARTIST,
+            android.provider.MediaStore.Audio.Media.ALBUM,
+            android.provider.MediaStore.Audio.Media.DURATION,
+            android.provider.MediaStore.Audio.Media.SIZE,
+            android.provider.MediaStore.Audio.Media.ALBUM_ID
+        )
+        val selection = "${android.provider.MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${android.provider.MediaStore.Audio.Media.DURATION} >= 5000"
+        val sortOrder = "${android.provider.MediaStore.Audio.Media.DATE_ADDED} DESC"
+
+        runCatching {
+            context.contentResolver.query(collection, projection, selection, null, sortOrder)?.use { cursor ->
+                val idIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media._ID)
+                val titleIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.TITLE)
+                val artistIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.ARTIST)
+                val albumIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.ALBUM)
+                val durationIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.DURATION)
+                val sizeIdx = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Audio.Media.SIZE)
+                val albumIdIdx = cursor.getColumnIndex(android.provider.MediaStore.Audio.Media.ALBUM_ID)
+
+                while (cursor.moveToNext()) {
+                    val mediaId = cursor.getLong(idIdx)
+                    val duration = cursor.getLong(durationIdx).coerceAtLeast(0L)
+                    if (duration in 1L..999L) continue
+                    val contentUri = android.content.ContentUris.withAppendedId(
+                        android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        mediaId
+                    )
+                    val title = cursor.getString(titleIdx)?.takeIf { it.isNotBlank() } ?: "Audio Track"
+                    val rawArtist = cursor.getString(artistIdx)
+                    val artist = if (rawArtist.isNullOrBlank() || rawArtist == "<unknown>") {
+                        "Local Artist"
+                    } else {
+                        rawArtist
+                    }
+                    val rawAlbum = cursor.getString(albumIdx)
+                    val album = if (rawAlbum.isNullOrBlank() || rawAlbum == "<unknown>") {
+                        "Device Library"
+                    } else {
+                        rawAlbum
+                    }
+                    val size = cursor.getLong(sizeIdx).coerceAtLeast(0L)
+                    val albumId = if (albumIdIdx >= 0 && !cursor.isNull(albumIdIdx)) cursor.getLong(albumIdIdx) else -1L
+
+                    results.add(
+                        DeviceAudioItem(
+                            uri = contentUri,
+                            title = title,
+                            artist = artist,
+                            album = album,
+                            durationMs = duration,
+                            fileSizeBytes = size,
+                            albumId = albumId
+                        )
+                    )
+                }
+            }
+        }
+        results
+    }
+
+    suspend fun extractCoverArtForMediaStoreItem(
+        uri: Uri,
+        albumId: Long,
+        trackId: String
+    ): String? = withContext(Dispatchers.IO) {
+        val artFile = File(artDir, "$trackId.jpg")
+        // 1) Try MediaMetadataRetriever embedded picture
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            val embedded = retriever.embeddedPicture
+            if (embedded != null && embedded.isNotEmpty()) {
+                FileOutputStream(artFile).use { it.write(embedded) }
+                return@withContext artFile.absolutePath
+            }
+        } catch (_: Exception) {
+        } finally {
+            runCatching { retriever.release() }
+        }
+
+        // 2) Try ContentResolver loadThumbnail on Android 10+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val thumbSuccess = runCatching {
+                val bmp = context.contentResolver.loadThumbnail(uri, android.util.Size(512, 512), null)
+                FileOutputStream(artFile).use { out ->
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out)
+                }
+                bmp.recycle()
+                artFile.exists() && artFile.length() > 0L
+            }.getOrDefault(false)
+            if (thumbSuccess) return@withContext artFile.absolutePath
+        }
+
+        // 3) Try legacy album art content URI
+        if (albumId > 0L) {
+            val albumArtUri = android.content.ContentUris.withAppendedId(
+                Uri.parse("content://media/external/audio/albumart"),
+                albumId
+            )
+            val copied = runCatching {
+                context.contentResolver.openInputStream(albumArtUri)?.use { input ->
+                    FileOutputStream(artFile).use { output -> input.copyTo(output) }
+                    true
+                } ?: false
+            }.getOrDefault(false)
+            if (copied && artFile.exists() && artFile.length() > 0L) {
+                return@withContext artFile.absolutePath
+            }
+        }
+        null
+    }
 }
+
+data class DeviceAudioItem(
+    val uri: Uri,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+    val fileSizeBytes: Long,
+    val albumId: Long
+)

@@ -127,4 +127,20 @@
     <string name="sync_up_to_date_msg">Tous les dossiers sont à jour</string>
     <string name="syncing_folders">Analyse des dossiers locaux…</string>
     <string name="remove_folder_cd">Retirer le dossier</string>
+
+    <!-- Volume Side Bar -->
+    <string name="volume_short_label">VOL</string>
+    <string name="cd_volume_up">Augmenter le volume</string>
+    <string name="cd_volume_down">Baisser le volume</string>
+    <string name="cd_volume_mute">Couper le son</string>
+    <string name="cd_volume_unmute">Rétablir le son</string>
+
+    <!-- Device Audio Permission & Scan -->
+    <string name="device_audio_permission_title">Fichiers audio de l’appareil</string>
+    <string name="device_audio_permission_desc">Autorisez l’accès pour détecter et lire automatiquement les musiques de votre appareil</string>
+    <string name="grant_audio_access_btn">Autoriser l’accès</string>
+    <string name="scan_device_audio_btn">Analyser l’appareil</string>
+    <string name="scanning_device_audio">Analyse de l’appareil…</string>
+    <string name="device_scan_found_format">%1$d fichier(s) audio ajouté(s) depuis l’appareil</string>
+    <string name="device_scan_none_msg">Aucun nouveau fichier audio trouvé sur l’appareil</string>
 </resources>

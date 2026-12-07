@@ -233,6 +233,50 @@ class MusicRepository(
             importAudioUris(discoveredUris.distinctBy { it.toString() }, autoCacheOffline)
         }
 
+    suspend fun scanDeviceAudioLibrary(): Int = withContext(Dispatchers.IO) {
+        val existingUris = dao.getAllTracksOnce().map { it.sourceUri }.toSet()
+        val deviceItems = offlineFileManager.scanDeviceMediaStoreAudio()
+        var addedCount = 0
+        val newEntities = mutableListOf<TrackEntity>()
+
+        for (item in deviceItems) {
+            val uriString = item.uri.toString()
+            if (uriString in existingUris) continue
+
+            val trackId = "dev_${UUID.randomUUID().toString().take(12)}"
+            val coverPath = offlineFileManager.extractCoverArtForMediaStoreItem(
+                uri = item.uri,
+                albumId = item.albumId,
+                trackId = trackId
+            )
+            newEntities.add(
+                TrackEntity(
+                    id = trackId,
+                    title = item.title,
+                    artist = item.artist,
+                    album = item.album,
+                    durationMs = item.durationMs,
+                    sourceType = TrackSourceType.IMPORTED,
+                    sourceUri = uriString,
+                    offlineFilePath = null,
+                    isOfflineAvailable = true,
+                    fileSizeBytes = item.fileSizeBytes,
+                    coverArtPath = coverPath,
+                    bundledCoverResName = null,
+                    accentColorIndex = (addedCount + 1) % 5,
+                    isFavorite = false,
+                    addedAt = System.currentTimeMillis() - addedCount
+                )
+            )
+            addedCount++
+        }
+
+        if (newEntities.isNotEmpty()) {
+            dao.insertTracks(newEntities)
+        }
+        addedCount
+    }
+
     suspend fun saveTrackOffline(trackId: String): Boolean = withContext(Dispatchers.IO) {
         val track = dao.getTrackById(trackId) ?: return@withContext false
         if (track.sourceType == TrackSourceType.BUNDLED) return@withContext true

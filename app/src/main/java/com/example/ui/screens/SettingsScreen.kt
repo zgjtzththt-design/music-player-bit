@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,24 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -56,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,6 +54,9 @@ import com.example.ui.components.PixelActionIconButton
 import com.example.ui.components.PixelBadge
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelCard
+import com.example.ui.components.PixelEntranceBox
+import com.example.ui.components.PixelIcon
+import com.example.ui.components.PixelIconType
 import com.example.ui.components.formatFileSize
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.theme.PixelInk
@@ -81,6 +67,9 @@ import com.example.ui.theme.PureWhite
 @Composable
 fun SettingsScreen(
     state: MainUiState,
+    hasAudioPermission: Boolean,
+    onRequestAudioPermission: () -> Unit,
+    onScanDeviceAudio: () -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleOfflineMode: () -> Unit,
@@ -128,16 +117,18 @@ fun SettingsScreen(
 
         // Appearance & Dark Mode Section
         item {
+            PixelEntranceBox(index = 0) {
             PixelCard(containerColor = colors.surfaceCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
+                        PixelIcon(
+                            type = PixelIconType.PALETTE,
                             contentDescription = null,
-                            tint = colors.coral
+                            tint = colors.coral,
+                            modifier = Modifier.size(22.dp)
                         )
                         Column {
                             Text(
@@ -160,7 +151,7 @@ fun SettingsScreen(
                         ) {
                             ThemeOptionChip(
                                 label = stringResource(R.string.theme_system),
-                                icon = Icons.Rounded.AutoAwesome,
+                                icon = PixelIconType.SPARKLE,
                                 selected = state.themeMode == AppThemeMode.SYSTEM,
                                 onClick = { onSelectThemeMode(AppThemeMode.SYSTEM) },
                                 tag = "theme_option_system",
@@ -168,7 +159,7 @@ fun SettingsScreen(
                             )
                             ThemeOptionChip(
                                 label = stringResource(R.string.theme_light),
-                                icon = Icons.Rounded.LightMode,
+                                icon = PixelIconType.SUN,
                                 selected = state.themeMode == AppThemeMode.LIGHT,
                                 onClick = { onSelectThemeMode(AppThemeMode.LIGHT) },
                                 tag = "theme_option_light",
@@ -181,7 +172,7 @@ fun SettingsScreen(
                         ) {
                             ThemeOptionChip(
                                 label = stringResource(R.string.theme_dark),
-                                icon = Icons.Rounded.DarkMode,
+                                icon = PixelIconType.MOON,
                                 selected = state.themeMode == AppThemeMode.DARK,
                                 onClick = { onSelectThemeMode(AppThemeMode.DARK) },
                                 tag = "theme_option_dark",
@@ -189,7 +180,7 @@ fun SettingsScreen(
                             )
                             ThemeOptionChip(
                                 label = stringResource(R.string.theme_pure_dark),
-                                icon = Icons.Rounded.Contrast,
+                                icon = PixelIconType.CONTRAST,
                                 selected = state.themeMode == AppThemeMode.PURE_DARK,
                                 onClick = { onSelectThemeMode(AppThemeMode.PURE_DARK) },
                                 tag = "theme_option_pure_dark",
@@ -199,20 +190,23 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
         }
 
         // Auto-Add Local Songs Section
         item {
+            PixelEntranceBox(index = 1) {
             PixelCard(containerColor = colors.surfaceCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
+                        PixelIcon(
+                            type = PixelIconType.FOLDER_OPEN,
                             contentDescription = null,
-                            tint = colors.cyan
+                            tint = colors.cyan,
+                            modifier = Modifier.size(22.dp)
                         )
                         Column {
                             Text(
@@ -224,6 +218,79 @@ fun SettingsScreen(
                                 text = stringResource(R.string.auto_sync_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.mutedText
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.folderSurface)
+                            .border(1.5.dp, colors.border, RoundedCornerShape(8.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            PixelIcon(
+                                type = PixelIconType.MUSIC_NOTE,
+                                contentDescription = null,
+                                tint = colors.coral,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.device_audio_permission_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.ink
+                                )
+                                Text(
+                                    text = stringResource(R.string.device_audio_permission_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.mutedText
+                                )
+                            }
+                            if (hasAudioPermission) {
+                                PixelBadge(
+                                    text = stringResource(R.string.notif_enabled_badge),
+                                    containerColor = colors.mintLight,
+                                    contentColor = if (colors.isDark) colors.mint else PixelInk
+                                )
+                            }
+                        }
+
+                        if (hasAudioPermission) {
+                            PixelButton(
+                                text = stringResource(
+                                    if (state.isScanningDeviceAudio) {
+                                        R.string.scanning_device_audio
+                                    } else {
+                                        R.string.scan_device_audio_btn
+                                    }
+                                ),
+                                icon = PixelIconType.SYNC,
+                                onClick = onScanDeviceAudio,
+                                enabled = !state.isScanningDeviceAudio,
+                                containerColor = colors.mint,
+                                contentColor = PixelInk,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_scan_device_audio_btn")
+                            )
+                        } else {
+                            PixelButton(
+                                text = stringResource(R.string.grant_audio_access_btn),
+                                icon = PixelIconType.MUSIC_NOTE,
+                                onClick = onRequestAudioPermission,
+                                containerColor = colors.coral,
+                                contentColor = Color.White,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("settings_grant_audio_btn")
                             )
                         }
                     }
@@ -291,8 +358,8 @@ fun SettingsScreen(
                                         .padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Folder,
+                                    PixelIcon(
+                                        type = PixelIconType.FOLDER,
                                         contentDescription = null,
                                         tint = colors.cyan,
                                         modifier = Modifier.size(20.dp)
@@ -307,8 +374,8 @@ fun SettingsScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     PixelActionIconButton(onClick = { onRemoveFolder(folder.uri) }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
+                                        PixelIcon(
+                                            type = PixelIconType.CLEAR,
                                             contentDescription = stringResource(R.string.remove_folder_cd),
                                             tint = colors.coral,
                                             modifier = Modifier.size(18.dp)
@@ -325,7 +392,7 @@ fun SettingsScreen(
                     ) {
                         PixelButton(
                             text = stringResource(R.string.add_watched_folder),
-                            icon = Icons.Rounded.CreateNewFolder,
+                            icon = PixelIconType.NEW_FOLDER,
                             onClick = onLinkFolder,
                             containerColor = colors.cyan,
                             contentColor = Color.White,
@@ -336,7 +403,7 @@ fun SettingsScreen(
                         if (state.watchedFolders.isNotEmpty()) {
                             PixelButton(
                                 text = stringResource(R.string.sync_folders_now),
-                                icon = Icons.Rounded.Sync,
+                                icon = PixelIconType.SYNC,
                                 onClick = onSyncFoldersNow,
                                 enabled = !state.isSyncingFolders,
                                 containerColor = colors.mint,
@@ -349,20 +416,23 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
         }
 
         // Language Switcher Section
         item {
+            PixelEntranceBox(index = 2) {
             PixelCard(containerColor = colors.surfaceCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Language,
+                        PixelIcon(
+                            type = PixelIconType.LANGUAGE,
                             contentDescription = null,
-                            tint = colors.cyan
+                            tint = colors.cyan,
+                            modifier = Modifier.size(22.dp)
                         )
                         Column {
                             Text(
@@ -428,8 +498,8 @@ fun SettingsScreen(
                                             color = langFg
                                         )
                                         if (selected) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.CheckCircle,
+                                            PixelIcon(
+                                                type = PixelIconType.CHECK_CIRCLE,
                                                 contentDescription = null,
                                                 tint = if (colors.isPureDark) PureBlack else colors.cyan,
                                                 modifier = Modifier.size(18.dp)
@@ -442,20 +512,23 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
         }
 
         // Offline Vault & Storage Section
         item {
+            PixelEntranceBox(index = 3) {
             PixelCard(containerColor = colors.surfaceCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Storage,
+                        PixelIcon(
+                            type = PixelIconType.STORAGE,
                             contentDescription = null,
-                            tint = colors.mint
+                            tint = colors.mint,
+                            modifier = Modifier.size(22.dp)
                         )
                         Text(
                             text = stringResource(R.string.offline_storage_section),
@@ -572,7 +645,7 @@ fun SettingsScreen(
 
                     PixelButton(
                         text = stringResource(R.string.clear_offline_cache),
-                        icon = Icons.Rounded.DeleteSweep,
+                        icon = PixelIconType.DELETE_SWEEP,
                         onClick = onClearOfflineCache,
                         enabled = state.offlineUsedBytes > 0L,
                         containerColor = colors.coral,
@@ -583,21 +656,24 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
         }
 
         // Background Media Notification Permission Card (Android 13+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             item {
+                PixelEntranceBox(index = 4) {
                 PixelCard(containerColor = colors.surfaceCard) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsActive,
+                        PixelIcon(
+                            type = PixelIconType.NOTIFICATIONS,
                             contentDescription = null,
-                            tint = colors.coral
+                            tint = colors.coral,
+                            modifier = Modifier.size(22.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -630,6 +706,7 @@ fun SettingsScreen(
                         }
                     }
                 }
+                }
             }
         }
 
@@ -640,7 +717,7 @@ fun SettingsScreen(
 @Composable
 private fun ThemeOptionChip(
     label: String,
-    icon: ImageVector,
+    icon: PixelIconType,
     selected: Boolean,
     onClick: () -> Unit,
     tag: String,
@@ -649,11 +726,15 @@ private fun ThemeOptionChip(
     val colors = PixelTheme.colors
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.92f)
     val shape = RoundedCornerShape(10.dp)
-    val chipBg = when {
-        colors.isPureDark -> if (selected) PureWhite else PureBlack
-        selected -> colors.cyanLight
-        else -> colors.folderSurface
-    }
+    val chipBg by animateColorAsState(
+        targetValue = when {
+            colors.isPureDark -> if (selected) PureWhite else PureBlack
+            selected -> colors.cyanLight
+            else -> colors.folderSurface
+        },
+        animationSpec = tween(180),
+        label = "theme_chip_bg"
+    )
     val chipFg = when {
         colors.isPureDark -> if (selected) PureBlack else PureWhite
         else -> colors.ink
@@ -687,8 +768,8 @@ private fun ThemeOptionChip(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(
-            imageVector = icon,
+        PixelIcon(
+            type = icon,
             contentDescription = label,
             tint = iconTint,
             modifier = Modifier.size(20.dp)

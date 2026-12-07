@@ -127,4 +127,26 @@ class ExampleRobolectricTest {
         prefs.removeWatchedFolder(folder.uri)
         assertTrue(prefs.watchedFoldersFlow.first().isEmpty())
     }
+
+    @Test
+    fun `cover color extraction identifies vibrant primary and secondary colors`() {
+        val bitmap = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
+        for (y in 0 until 16) {
+            for (x in 0 until 16) {
+                val pixel = if (y < 10) {
+                    android.graphics.Color.rgb(220, 48, 96)
+                } else {
+                    android.graphics.Color.rgb(32, 196, 224)
+                }
+                bitmap.setPixel(x, y, pixel)
+            }
+        }
+
+        val extracted = com.example.ui.components.extractCoverPaletteFromBitmap(bitmap)
+        bitmap.recycle()
+        assertTrue(extracted != null)
+        val (primary, secondary) = extracted!!
+        assertTrue(primary.red > primary.blue)
+        assertTrue(secondary.blue > secondary.red)
+    }
 }

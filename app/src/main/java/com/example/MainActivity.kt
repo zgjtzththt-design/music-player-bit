@@ -1,11 +1,20 @@
 package com.example
 
+import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.database.ContentObserver
 import android.graphics.Color as AndroidColor
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -14,6 +23,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -25,6 +36,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,18 +60,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -72,8 +72,10 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -85,7 +87,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +124,9 @@ import com.example.ui.components.OfflineModeTogglePill
 import com.example.ui.components.PickSongsForPlaylistDialog
 import com.example.ui.components.PixelBottomDock
 import com.example.ui.components.PixelEqualizerBars
+import com.example.ui.components.PixelIcon
+import com.example.ui.components.PixelIconType
+import com.example.ui.components.PixelVolumeSideBar
 import com.example.ui.components.pixelAtmosphericBackground
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.navigation.HomeRoute
@@ -142,6 +146,9 @@ import com.example.ui.theme.isThemeDark
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private var volumeEventTrigger by mutableIntStateOf(0)
+    private var lastHardwareVolume by mutableIntStateOf(-1)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -165,18 +172,51 @@ class MainActivity : ComponentActivity() {
             ) {
                 PixelBeatRootApp(
                     viewModel = mainViewModel,
-                    isDarkTheme = darkTheme
+                    isDarkTheme = darkTheme,
+                    hardwareVolumeTrigger = volumeEventTrigger
                 )
             }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (audioManager != null) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                    volumeEventTrigger++
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                    volumeEventTrigger++
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    if (current > 0) {
+                        lastHardwareVolume = current
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+                    } else {
+                        val restore = if (lastHardwareVolume > 0) lastHardwareVolume else (max / 2).coerceAtLeast(1)
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, restore, 0)
+                    }
+                    volumeEventTrigger++
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 }
 
 private data class TopNavItem(
     val route: Any,
     val labelRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val selectedIcon: PixelIconType,
+    val unselectedIcon: PixelIconType,
     val tag: String
 )
 
@@ -207,7 +247,8 @@ private fun routeOrder(destination: NavDestination?): Int = when {
 @Composable
 fun PixelBeatRootApp(
     viewModel: MainViewModel = viewModel(),
-    isDarkTheme: Boolean = false
+    isDarkTheme: Boolean = false,
+    hardwareVolumeTrigger: Int = 0
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = PixelTheme.colors
@@ -257,6 +298,108 @@ fun PixelBeatRootApp(
         var trackToAddToPlaylist by remember { mutableStateOf<TrackEntity?>(null) }
         var pickingSongsForPlaylistId by remember { mutableStateOf<Long?>(null) }
 
+        val audioManager = remember(baseContext) {
+            baseContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }
+        val maxVolume = remember(audioManager) {
+            audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
+        }
+        var currentVolume by remember {
+            mutableIntStateOf(audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 8)
+        }
+        var lastNonZeroVolume by remember {
+            mutableIntStateOf(currentVolume.takeIf { it > 0 } ?: (maxVolume / 2).coerceAtLeast(1))
+        }
+        var volumeOverlayVisible by remember { mutableStateOf(false) }
+        var volumeInteractionTick by remember { mutableIntStateOf(0) }
+
+        fun syncAndShowVolume(showOverlay: Boolean) {
+            val vol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: currentVolume
+            currentVolume = vol
+            if (vol > 0) lastNonZeroVolume = vol
+            if (showOverlay) {
+                volumeOverlayVisible = true
+                volumeInteractionTick++
+            }
+        }
+
+        fun applyVolumeLevel(newVolume: Int) {
+            val clamped = newVolume.coerceIn(0, maxVolume)
+            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0)
+            currentVolume = clamped
+            if (clamped > 0) lastNonZeroVolume = clamped
+            volumeOverlayVisible = true
+            volumeInteractionTick++
+        }
+
+        LaunchedEffect(hardwareVolumeTrigger) {
+            if (hardwareVolumeTrigger > 0) {
+                syncAndShowVolume(showOverlay = true)
+            }
+        }
+
+        DisposableEffect(baseContext, audioManager) {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    val latest = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: return
+                    if (latest != currentVolume) {
+                        currentVolume = latest
+                        if (latest > 0) lastNonZeroVolume = latest
+                        volumeOverlayVisible = true
+                        volumeInteractionTick++
+                    }
+                }
+            }
+            baseContext.contentResolver.registerContentObserver(
+                Settings.System.CONTENT_URI,
+                true,
+                observer
+            )
+            onDispose {
+                baseContext.contentResolver.unregisterContentObserver(observer)
+            }
+        }
+
+        val audioPermission = remember {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+        }
+        var hasAudioPermission by remember {
+            mutableStateOf(
+                ContextCompat.checkSelfPermission(
+                    baseContext,
+                    audioPermission
+                ) == PackageManager.PERMISSION_GRANTED
+            )
+        }
+        var requestedAudioOnLaunch by rememberSaveable { mutableStateOf(false) }
+
+        val audioPermissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            hasAudioPermission = granted
+            if (granted) {
+                viewModel.scanDeviceAudioLibrary(silent = false)
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            val granted = ContextCompat.checkSelfPermission(
+                baseContext,
+                audioPermission
+            ) == PackageManager.PERMISSION_GRANTED
+            hasAudioPermission = granted
+            if (granted) {
+                viewModel.scanDeviceAudioLibrary(silent = true)
+            } else if (!requestedAudioOnLaunch) {
+                requestedAudioOnLaunch = true
+                audioPermissionLauncher.launch(audioPermission)
+            }
+        }
+
         val audioPickerLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenMultipleDocuments()
         ) { uris ->
@@ -274,7 +417,18 @@ fun PixelBeatRootApp(
         }
 
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            val granted = ContextCompat.checkSelfPermission(
+                baseContext,
+                audioPermission
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted && !hasAudioPermission) {
+                hasAudioPermission = true
+                viewModel.scanDeviceAudioLibrary(silent = true)
+            } else {
+                hasAudioPermission = granted
+            }
             viewModel.syncWatchedFolders(silent = true)
+            syncAndShowVolume(showOverlay = false)
         }
 
         val currentContext by rememberUpdatedState(LocalContext.current)
@@ -291,10 +445,10 @@ fun PixelBeatRootApp(
 
         val topNavItems = remember {
             listOf(
-                TopNavItem(HomeRoute, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
-                TopNavItem(LibraryRoute, R.string.nav_library, Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, "nav_library"),
-                TopNavItem(PlaylistsRoute, R.string.nav_playlists, Icons.AutoMirrored.Rounded.QueueMusic, Icons.AutoMirrored.Outlined.QueueMusic, "nav_playlists"),
-                TopNavItem(SettingsRoute, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
+                TopNavItem(HomeRoute, R.string.nav_home, PixelIconType.HOME, PixelIconType.HOME_OUTLINE, "nav_home"),
+                TopNavItem(LibraryRoute, R.string.nav_library, PixelIconType.LIBRARY, PixelIconType.LIBRARY_OUTLINE, "nav_library"),
+                TopNavItem(PlaylistsRoute, R.string.nav_playlists, PixelIconType.PLAYLISTS, PixelIconType.PLAYLISTS_OUTLINE, "nav_playlists"),
+                TopNavItem(SettingsRoute, R.string.nav_settings, PixelIconType.SETTINGS, PixelIconType.SETTINGS_OUTLINE, "nav_settings")
             )
         }
 
@@ -338,9 +492,18 @@ fun PixelBeatRootApp(
                                 selected = selected,
                                 onClick = { navigateTop(item.route) },
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = stringResource(item.labelRes)
+                                    val railTint = when {
+                                        colors.isPureDark && selected -> colors.onAccent
+                                        colors.isPureDark -> colors.ink
+                                        selected && colors.isDark -> colors.cyan
+                                        selected -> colors.ink
+                                        else -> colors.mutedText
+                                    }
+                                    PixelIcon(
+                                        type = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = stringResource(item.labelRes),
+                                        tint = railTint,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 },
                                 label = {
@@ -584,6 +747,13 @@ fun PixelBeatRootApp(
                             composable<SettingsRoute> {
                                 SettingsScreen(
                                     state = state,
+                                    hasAudioPermission = hasAudioPermission,
+                                    onRequestAudioPermission = {
+                                        audioPermissionLauncher.launch(audioPermission)
+                                    },
+                                    onScanDeviceAudio = {
+                                        viewModel.scanDeviceAudioLibrary(silent = false)
+                                    },
                                     onSelectThemeMode = { viewModel.setThemeMode(it) },
                                     onSelectLanguage = { viewModel.setLanguage(it) },
                                     onToggleOfflineMode = { viewModel.toggleOfflineMode() },
@@ -625,6 +795,24 @@ fun PixelBeatRootApp(
                     )
                 }
             }
+
+            PixelVolumeSideBar(
+                visible = volumeOverlayVisible,
+                currentVolume = currentVolume,
+                maxVolume = maxVolume,
+                interactionKey = volumeInteractionTick,
+                onSetVolume = { applyVolumeLevel(it) },
+                onStepUp = { applyVolumeLevel(currentVolume + 1) },
+                onStepDown = { applyVolumeLevel(currentVolume - 1) },
+                onToggleMute = {
+                    if (currentVolume > 0) {
+                        applyVolumeLevel(0)
+                    } else {
+                        applyVolumeLevel(lastNonZeroVolume)
+                    }
+                },
+                onDismiss = { volumeOverlayVisible = false }
+            )
         }
 
         if (showCreatePlaylistDialog || editingPlaylist != null) {
@@ -823,12 +1011,21 @@ private fun PixelTopHeader(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = stringResource(R.string.cd_toggle_theme),
-                            tint = toggleIconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        AnimatedContent(
+                            targetState = isDarkTheme,
+                            transitionSpec = {
+                                (scaleIn(animationSpec = tween(170), initialScale = 0.65f) + fadeIn(tween(150)))
+                                    .togetherWith(scaleOut(animationSpec = tween(110), targetScale = 0.65f) + fadeOut(tween(100)))
+                            },
+                            label = "header_theme_icon"
+                        ) { dark ->
+                            PixelIcon(
+                                type = if (dark) PixelIconType.SUN else PixelIconType.MOON,
+                                contentDescription = stringResource(R.string.cd_toggle_theme),
+                                tint = toggleIconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     OfflineModeTogglePill(
