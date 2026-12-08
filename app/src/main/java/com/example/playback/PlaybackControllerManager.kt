@@ -53,7 +53,12 @@ class PlaybackControllerManager(private val context: Context) {
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             syncFromPlayer()
-            if (isPlaying) startPositionPolling() else stopPositionPolling()
+            if (isPlaying) {
+                startPositionPolling()
+            } else {
+                stopPositionPolling()
+                AudioSpectrumAnalyzer.clear()
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {

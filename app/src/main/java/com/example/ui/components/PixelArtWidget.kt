@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -57,15 +58,20 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.TrackEntity
+import com.example.playback.AudioSpectrumAnalyzer
+import com.example.playback.AudioSpectrumState
 import com.example.ui.theme.PixelColorPalette
 import com.example.ui.theme.PixelInk
 import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.PureWhite
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -74,6 +80,9 @@ enum class PixelArtScene {
     RETRO_TAPE,
     SYNTH_CITY
 }
+
+private const val GRID_COLS = 64
+private const val GRID_ROWS = 36
 
 @Composable
 fun AnimatedPixelArtWidget(
@@ -85,16 +94,16 @@ fun AnimatedPixelArtWidget(
     modifier: Modifier = Modifier
 ) {
     val colors = PixelTheme.colors
+    val spectrum by AudioSpectrumAnalyzer.spectrum.collectAsStateWithLifecycle()
     var selectedScene by rememberSaveable { mutableStateOf(PixelArtScene.DJ_CAT) }
     var tapBurstTrigger by remember { mutableIntStateOf(0) }
-    var tapGridOrigin by remember { mutableStateOf(Pair(20, 11)) }
+    var tapGridOrigin by remember { mutableStateOf(Pair(GRID_COLS / 2, GRID_ROWS / 2)) }
 
     val burstProgress = remember { Animatable(1f) }
     val stageBounce = remember { Animatable(1f) }
 
     LaunchedEffect(tapBurstTrigger) {
         if (tapBurstTrigger > 0) {
-            burstProgress.snapTo(0f)
             stageBounce.snapTo(0.96f)
             stageBounce.animateTo(
                 targetValue = 1f,
@@ -119,7 +128,7 @@ fun AnimatedPixelArtWidget(
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(
-                durationMillis = if (isPlaying) 1400 else 2800,
+                durationMillis = if (isPlaying) 1300 else 2800,
                 easing = LinearEasing
             ),
             repeatMode = RepeatMode.Restart
@@ -156,15 +165,20 @@ fun AnimatedPixelArtWidget(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 3 Pixel LEDs
+                    // 3 Frequency-Reactive Pixel LEDs (Bass, Mid, Treble)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val ledColors = if (colors.isPureDark) {
                             listOf(PureWhite, PureWhite, PureWhite)
                         } else {
                             listOf(colors.coral, colors.yellow, colors.mint)
                         }
+                        val bandLevels = listOf(spectrum.bass, spectrum.mid, spectrum.treble)
                         ledColors.forEachIndexed { idx, ledColor ->
-                            val pulse = if (isPlaying && ((animCycle * 3f).toInt() % 3 == idx)) 1f else 0.6f
+                            val pulse = if (isPlaying) {
+                                (0.45f + bandLevels[idx] * 0.55f).coerceIn(0.45f, 1f)
+                            } else {
+                                0.5f
+                            }
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
@@ -201,18 +215,19 @@ fun AnimatedPixelArtWidget(
                 )
             }
 
-            // Interactive 40x22 Pixel Art Stage Canvas
-            val stageShape = RoundedCornerShape(10.dp)
+            // Interactive 64x36 High-Detail Frequency-Reactive Pixel Art Stage
+            val stageShape = RoundedCornerShape(12.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(164.dp)
+                    .height(202.dp)
                     .graphicsLayer {
-                        scaleX = stageBounce.value
-                        scaleY = stageBounce.value
+                        val beatScale = if (isPlaying) 1f + spectrum.beatPulse * 0.012f else 1f
+                        scaleX = stageBounce.value * beatScale
+                        scaleY = stageBounce.value * beatScale
                     }
                     .clip(stageShape)
-                    .background(if (colors.isPureDark) PureBlack else Color(0xFF0E1624))
+                    .background(if (colors.isPureDark) PureBlack else Color(0xFF0A111E))
                     .border(2.dp, colors.border, stageShape)
                     .semantics {
                         contentDescription = stageCd
@@ -221,16 +236,20 @@ fun AnimatedPixelArtWidget(
                     .testTag("pixel_widget_stage_canvas")
                     .pointerInput(Unit) {
                         detectTapGestures { offset ->
-                            val gx = ((offset.x / size.width.coerceAtLeast(1)) * 40f).roundToInt().coerceIn(4, 35)
-                            val gy = ((offset.y / size.height.coerceAtLeast(1)) * 22f).roundToInt().coerceIn(3, 18)
+                            val gx = ((offset.x / size.width.coerceAtLeast(1)) * GRID_COLS)
+                                .roundToInt()
+                                .coerceIn(4, GRID_COLS - 5)
+                            val gy = ((offset.y / size.height.coerceAtLeast(1)) * GRID_ROWS)
+                                .roundToInt()
+                                .coerceIn(4, GRID_ROWS - 5)
                             tapGridOrigin = gx to gy
                             tapBurstTrigger++
                         }
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cols = 40
-                    val rows = 22
+                    val cols = GRID_COLS
+                    val rows = GRID_ROWS
                     val cellW = size.width / cols.toFloat()
                     val cellH = size.height / rows.toFloat()
 
@@ -243,6 +262,7 @@ fun AnimatedPixelArtWidget(
                             cycle = animCycle,
                             twinkle = twinkleCycle,
                             isPlaying = isPlaying,
+                            spectrum = spectrum,
                             colors = colors
                         )
                         PixelArtScene.RETRO_TAPE -> drawRetroTapeScene(
@@ -253,6 +273,7 @@ fun AnimatedPixelArtWidget(
                             cycle = animCycle,
                             twinkle = twinkleCycle,
                             isPlaying = isPlaying,
+                            spectrum = spectrum,
                             colors = colors
                         )
                         PixelArtScene.SYNTH_CITY -> drawSynthCityScene(
@@ -263,30 +284,32 @@ fun AnimatedPixelArtWidget(
                             cycle = animCycle,
                             twinkle = twinkleCycle,
                             isPlaying = isPlaying,
+                            spectrum = spectrum,
                             colors = colors
                         )
                     }
 
-                    // CRT scanline subtle pixel overlay
-                    val scanColor = Color.Black.copy(alpha = if (colors.isPureDark) 0f else 0.10f)
+                    // CRT subtle scanlines
+                    val scanColor = Color.Black.copy(alpha = if (colors.isPureDark) 0f else 0.08f)
                     if (scanColor.alpha > 0f) {
                         for (r in 0 until rows step 2) {
                             drawRect(
                                 color = scanColor,
                                 topLeft = Offset(0f, r * cellH),
-                                size = Size(size.width, cellH * 0.35f)
+                                size = Size(size.width, cellH * 0.30f)
                             )
                         }
                     }
 
-                    // Tap sparkle burst overlay
+                    // Tap pixel sparkle burst overlay
                     val burst = burstProgress.value
                     if (burst < 0.99f) {
                         val (ox, oy) = tapGridOrigin
-                        val radius = (1f + burst * 6f).roundToInt()
+                        val radius = (1f + burst * 9f).roundToInt()
                         val sparkleColor = when {
                             colors.isPureDark -> PureWhite
-                            burst < 0.45f -> colors.yellow
+                            burst < 0.40f -> colors.yellow
+                            burst < 0.70f -> colors.coral
                             else -> colors.cyan
                         }
                         val dirs = listOf(
@@ -299,14 +322,21 @@ fun AnimatedPixelArtWidget(
                             if (px in 0 until cols && py in 0 until rows) {
                                 drawPixel(px, py, cellW, cellH, sparkleColor.copy(alpha = 1f - burst))
                             }
+                            val innerR = (radius * 0.55f).roundToInt()
+                            val px2 = ox + dx * innerR
+                            val py2 = oy + dy * innerR
+                            if (px2 in 0 until cols && py2 in 0 until rows) {
+                                drawPixel(px2, py2, cellW, cellH, sparkleColor.copy(alpha = (1f - burst) * 0.75f))
+                            }
                         }
-                        if (burst < 0.5f) {
-                            drawPixel(ox, oy, cellW, cellH, if (colors.isPureDark) PureWhite else colors.coral)
+                        if (burst < 0.55f) {
+                            drawPixelRect(ox - 1, oy, 3, 1, cellW, cellH, if (colors.isPureDark) PureWhite else colors.coral)
+                            drawPixelRect(ox, oy - 1, 1, 3, cellW, cellH, if (colors.isPureDark) PureWhite else colors.coral)
                         }
                     }
                 }
 
-                // Subtle bottom-end tap hint pill
+                // Subtle top-end tap hint pill
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -358,7 +388,7 @@ fun AnimatedPixelArtWidget(
                 )
             }
 
-            // Compact Live Deck Strip with Quick Play/Pause
+            // Compact Live Deck Strip with Real-Time Spectrum Mini Equalizer & Quick Play/Pause
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -369,10 +399,10 @@ fun AnimatedPixelArtWidget(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PixelEqualizerBars(
+                LiveSpectrumMiniBars(
                     isPlaying = isPlaying,
-                    barCount = 4,
-                    modifier = Modifier.size(22.dp)
+                    spectrum = spectrum,
+                    modifier = Modifier.size(width = 34.dp, height = 22.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -407,6 +437,51 @@ fun AnimatedPixelArtWidget(
                     iconTint = Color.White,
                     size = 48.dp,
                     modifier = Modifier.testTag("pixel_widget_play_btn")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveSpectrumMiniBars(
+    isPlaying: Boolean,
+    spectrum: AudioSpectrumState,
+    modifier: Modifier = Modifier
+) {
+    val colors = PixelTheme.colors
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(modifier = modifier) {
+        val barCount = 6
+        val gap = size.width * 0.08f
+        val barWidth = (size.width - gap * (barCount - 1)) / barCount
+        val blockCount = 6
+        val blockGap = size.height * 0.06f
+        val blockHeight = (size.height - blockGap * (blockCount - 1)) / blockCount
+
+        val barColors = if (colors.isPureDark) {
+            listOf(PureWhite)
+        } else {
+            listOf(colors.cyan, colors.coral, colors.yellow, colors.mint, colors.cyan, colors.coral)
+        }
+
+        for (i in 0 until barCount) {
+            val bandIdx = (i * 2).coerceIn(0, spectrum.bands.lastIndex)
+            val level = if (isPlaying) spectrum.bands[bandIdx] else 0f
+            val activeBlocks = if (isPlaying) {
+                (1 + (level * (blockCount - 1)).roundToInt()).coerceIn(1, blockCount)
+            } else {
+                1 + (i % 2)
+            }
+            val visualIdx = if (isRtl) (barCount - 1 - i) else i
+            val x = visualIdx * (barWidth + gap)
+            val c = barColors[i % barColors.size]
+            for (b in 0 until activeBlocks) {
+                val y = size.height - (b + 1) * blockHeight - b * blockGap
+                drawRect(
+                    color = c,
+                    topLeft = Offset(x, y),
+                    size = Size(barWidth, blockHeight)
                 )
             }
         }
@@ -500,7 +575,7 @@ private fun DrawScope.drawPixel(
     drawRect(
         color = color,
         topLeft = Offset(gx * cellW, gy * cellH),
-        size = Size(cellW + 0.5f, cellH + 0.5f)
+        size = Size(cellW + 0.6f, cellH + 0.6f)
     )
 }
 
@@ -513,10 +588,11 @@ private fun DrawScope.drawPixelRect(
     cellH: Float,
     color: Color
 ) {
+    if (w <= 0 || h <= 0) return
     drawRect(
         color = color,
         topLeft = Offset(gx * cellW, gy * cellH),
-        size = Size(w * cellW + 0.5f, h * cellH + 0.5f)
+        size = Size(w * cellW + 0.6f, h * cellH + 0.6f)
     )
 }
 
@@ -526,25 +602,36 @@ private fun DrawScope.drawStarField(
     cellW: Float,
     cellH: Float,
     twinkle: Float,
+    trebleBoost: Float,
     pureDark: Boolean,
     starPrimary: Color,
     starSecondary: Color
 ) {
     val stars = listOf(
-        Triple(3, 2, 0f), Triple(8, 5, 1.2f), Triple(13, 1, 2.5f),
-        Triple(26, 2, 0.7f), Triple(31, 4, 1.9f), Triple(36, 2, 3.1f),
-        Triple(5, 9, 2.1f), Triple(34, 8, 0.4f), Triple(18, 1, 1.6f)
+        Triple(4, 3, 0f), Triple(11, 6, 1.1f), Triple(17, 2, 2.3f),
+        Triple(23, 5, 0.4f), Triple(41, 3, 1.8f), Triple(47, 7, 2.9f),
+        Triple(54, 2, 0.9f), Triple(59, 6, 3.6f), Triple(8, 12, 2.1f),
+        Triple(56, 11, 1.4f), Triple(29, 1, 2.7f), Triple(35, 3, 0.2f)
     )
     stars.forEachIndexed { idx, (sx, sy, offset) ->
-        if (sx < cols && sy < maxRow) {
+        if (sx < cols - 1 && sy < maxRow - 1) {
             val wave = (sin(twinkle + offset) + 1f) * 0.5f
-            val alpha = if (pureDark) {
-                if (wave > 0.35f) 1f else 0.3f
-            } else {
-                0.28f + 0.72f * wave
-            }
+            val brightness = (0.25f + 0.50f * wave + trebleBoost * 0.35f).coerceIn(0f, 1f)
             val color = if (idx % 2 == 0) starPrimary else starSecondary
-            drawPixel(sx, sy, cellW, cellH, color.copy(alpha = alpha))
+            val c = if (pureDark) {
+                PureWhite.copy(alpha = if (brightness > 0.45f) 1f else 0.35f)
+            } else {
+                color.copy(alpha = brightness)
+            }
+            drawPixel(sx, sy, cellW, cellH, c)
+            // Sparkling 4-arm pixel star cross when treble hits or peak twinkle
+            if ((trebleBoost > 0.38f && idx % 2 == 0) || wave > 0.85f) {
+                val halo = c.copy(alpha = c.alpha * 0.55f)
+                if (sx - 1 >= 0) drawPixel(sx - 1, sy, cellW, cellH, halo)
+                if (sx + 1 < cols) drawPixel(sx + 1, sy, cellW, cellH, halo)
+                if (sy - 1 >= 0) drawPixel(sx, sy - 1, cellW, cellH, halo)
+                if (sy + 1 < maxRow) drawPixel(sx, sy + 1, cellW, cellH, halo)
+            }
         }
     }
 }
@@ -557,131 +644,252 @@ private fun DrawScope.drawDjCatScene(
     cycle: Float,
     twinkle: Float,
     isPlaying: Boolean,
+    spectrum: AudioSpectrumState,
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val bgNight = if (pure) PureBlack else Color(0xFF0E1728)
-    val bgFloor = if (pure) PureBlack else Color(0xFF17243D)
-    val catFur = if (pure) PureWhite else Color(0xFFFFF3D6)
-    val catShade = if (pure) PureWhite else Color(0xFFF3CFA0)
-    val headphoneColor = if (pure) PureWhite else colors.cyan
+    val bgNight = if (pure) PureBlack else Color(0xFF0A1222)
+    val bgUpper = if (pure) PureBlack else Color(0xFF101C33)
+    val bgFloor = if (pure) PureBlack else Color(0xFF16243E)
+
+    val catOutline = if (pure) PureWhite else Color(0xFF5A3E2B)
+    val catFur = if (pure) PureWhite else Color(0xFFFFF4DA)
+    val catShade = if (pure) PureWhite else Color(0xFFF2CC96)
+    val headphoneBand = if (pure) PureWhite else colors.cyan
     val accentCoral = if (pure) PureWhite else colors.coral
     val accentYellow = if (pure) PureWhite else colors.yellow
     val accentMint = if (pure) PureWhite else colors.mint
-    val deskColor = if (pure) PureWhite else Color(0xFF2B3A55)
-    val vinylColor = if (pure) PureBlack else Color(0xFF090D16)
+    val deskBody = if (pure) PureBlack else Color(0xFF23324D)
+    val deskHighlight = if (pure) PureWhite else Color(0xFF3B4F75)
+    val vinylColor = if (pure) PureBlack else Color(0xFF0B0F18)
+    val speakerCabinet = if (pure) PureBlack else Color(0xFF1D2940)
 
-    // Backdrop & floor horizon
+    val bass = if (isPlaying) spectrum.bass else 0f
+    val mid = if (isPlaying) spectrum.mid else 0f
+    val treble = if (isPlaying) spectrum.treble else 0f
+    val beat = if (isPlaying) spectrum.beatPulse else 0f
+
+    // 1. Studio Backdrop + Beat-Reactive Stage Spotlights
     drawRect(bgNight)
-    drawPixelRect(0, 15, cols, rows - 15, cellW, cellH, bgFloor)
-    drawPixelRect(0, 15, cols, 1, cellW, cellH, if (pure) PureWhite else colors.cyan.copy(alpha = 0.4f))
+    drawPixelRect(0, 0, cols, 12, cellW, cellH, bgUpper)
+    drawPixelRect(0, 25, cols, rows - 25, cellW, cellH, bgFloor)
+    drawPixelRect(
+        0, 25, cols, 1, cellW, cellH,
+        if (pure) PureWhite else headphoneBand.copy(alpha = 0.28f + bass * 0.55f)
+    )
 
-    drawStarField(cols, 13, cellW, cellH, twinkle, pure, accentYellow, headphoneColor)
+    if (!pure && isPlaying && (bass > 0.15f || beat > 0.15f)) {
+        val spotAlpha = (0.08f + bass * 0.14f + beat * 0.12f).coerceIn(0f, 0.30f)
+        for (y in 0 until 24) {
+            val spread = 2 + y / 3
+            drawPixelRect((14 - spread / 2).coerceAtLeast(0), y, spread, 1, cellW, cellH, headphoneBand.copy(alpha = spotAlpha))
+            drawPixelRect((50 - spread / 2).coerceAtLeast(0), y, spread, 1, cellW, cellH, accentCoral.copy(alpha = spotAlpha))
+        }
+    }
 
-    val beatStep = if (isPlaying) ((cycle * 4f).toInt() % 2) else ((cycle * 2f).toInt() % 2)
-    val bobY = if (beatStep == 1) 1 else 0
-    val blink = !isPlaying && cycle > 0.88f
+    drawStarField(cols, 18, cellW, cellH, twinkle, treble, pure, accentYellow, headphoneBand)
 
-    // Pixel Cat Body & Head (centered around x=16..23)
-    val cx = 16
-    val cy = 3 + bobY
+    // 2. Left & Right Bass-Thumping Studio Monitor Speakers (x=2..9 and x=54..61, y=11..25)
+    val wooferExpand = isPlaying && (bass > 0.42f || beat > 0.48f)
+    listOf(2, 54).forEach { sx ->
+        drawPixelRect(sx, 11, 8, 14, cellW, cellH, speakerCabinet)
+        if (pure) {
+            drawPixelRect(sx, 11, 8, 1, cellW, cellH, PureWhite)
+            drawPixelRect(sx, 24, 8, 1, cellW, cellH, PureWhite)
+            drawPixelRect(sx, 11, 1, 14, cellW, cellH, PureWhite)
+            drawPixelRect(sx + 7, 11, 1, 14, cellW, cellH, PureWhite)
+        } else {
+            drawPixelRect(sx, 11, 8, 1, cellW, cellH, deskHighlight)
+            drawPixelRect(sx + 1, 12, 6, 12, cellW, cellH, Color(0xFF131B2B))
+        }
 
-    // Headphone band
-    drawPixelRect(cx + 1, cy, 6, 1, cellW, cellH, headphoneColor)
-    drawPixel(cx, cy + 1, cellW, cellH, headphoneColor)
-    drawPixel(cx + 7, cy + 1, cellW, cellH, headphoneColor)
+        // Top Tweeter Cone (pulses with Treble)
+        val tweeterGlow = if (pure) PureWhite else if (treble > 0.35f) accentYellow else headphoneBand
+        drawPixelRect(sx + 3, 13, 2, 2, cellW, cellH, tweeterGlow)
+        if (isPlaying && treble > 0.42f) {
+            drawPixel(sx + 2, 13, cellW, cellH, tweeterGlow.copy(alpha = 0.6f))
+            drawPixel(sx + 5, 13, cellW, cellH, tweeterGlow.copy(alpha = 0.6f))
+        }
 
-    // Cat ears
-    drawPixel(cx + 1, cy + 1, cellW, cellH, catFur)
-    drawPixel(cx + 6, cy + 1, cellW, cellH, catFur)
-    drawPixel(cx + 2, cy + 2, cellW, cellH, accentCoral)
-    drawPixel(cx + 5, cy + 2, cellW, cellH, accentCoral)
+        // Bottom Woofer Cone (expands with Bass / Beat!)
+        val coneColor = if (pure) PureWhite else if (wooferExpand) accentCoral else headphoneBand
+        if (wooferExpand) {
+            drawPixelRect(sx + 1, 17, 6, 6, cellW, cellH, coneColor)
+            drawPixelRect(sx + 2, 18, 4, 4, cellW, cellH, Color(0xFF0A101B))
+            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) PureWhite else accentYellow)
+        } else {
+            drawPixelRect(sx + 2, 18, 4, 4, cellW, cellH, coneColor)
+            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) PureBlack else Color(0xFF0A101B))
+        }
+    }
 
-    // Cat head block
-    drawPixelRect(cx + 1, cy + 2, 6, 5, cellW, cellH, catFur)
-    drawPixel(cx + 2, cy + 2, cellW, cellH, accentCoral)
-    drawPixel(cx + 5, cy + 2, cellW, cellH, accentCoral)
-
-    // Headphone ear cups
-    drawPixelRect(cx, cy + 3, 1, 3, cellW, cellH, accentCoral)
-    drawPixelRect(cx + 7, cy + 3, 1, 3, cellW, cellH, accentCoral)
-
-    // Eyes & Nose
-    val eyeColor = if (pure) PureBlack else PixelInk
-    if (blink) {
-        drawPixel(cx + 2, cy + 4, cellW, cellH, catShade)
-        drawPixel(cx + 5, cy + 4, cellW, cellH, catShade)
+    // 3. Detailed DJ Cat Sprite (centered at cx=25, width=14, height=13)
+    val bobOffset = if (isPlaying) {
+        ((bass * 1.4f + beat * 1.1f).roundToInt()).coerceIn(0, 2)
     } else {
-        drawPixel(cx + 2, cy + 3, cellW, cellH, eyeColor)
-        drawPixel(cx + 2, cy + 4, cellW, cellH, eyeColor)
-        drawPixel(cx + 5, cy + 3, cellW, cellH, eyeColor)
-        drawPixel(cx + 5, cy + 4, cellW, cellH, eyeColor)
+        if (((cycle * 2f).toInt() % 2) == 1) 1 else 0
     }
-    drawPixel(cx + 3, cy + 5, cellW, cellH, accentCoral)
-    drawPixel(cx + 4, cy + 5, cellW, cellH, accentCoral)
+    val blink = !isPlaying && cycle > 0.88f
+    val happySquint = isPlaying && beat > 0.62f
 
-    // Cat shoulders / paws
-    drawPixelRect(cx + 1, cy + 7, 6, 3, cellW, cellH, catShade)
-    val leftPawY = cy + 9 - (if (isPlaying && beatStep == 0) 1 else 0)
-    val rightPawY = cy + 9 - (if (isPlaying && beatStep == 1) 1 else 0)
-    drawPixelRect(cx - 1, leftPawY, 2, 1, cellW, cellH, catFur)
-    drawPixelRect(cx + 7, rightPawY, 2, 1, cellW, cellH, catFur)
+    val cx = 25
+    val cy = 3 + bobOffset
 
-    // DJ Console Desk (rows 11..16, x=8..31)
-    drawPixelRect(8, 12, 24, 5, cellW, cellH, deskColor)
+    // Over-ear DJ Headphone Arch
+    drawPixelRect(cx + 3, cy, 8, 1, cellW, cellH, headphoneBand)
+    drawPixelRect(cx + 2, cy + 1, 2, 1, cellW, cellH, headphoneBand)
+    drawPixelRect(cx + 10, cy + 1, 2, 1, cellW, cellH, headphoneBand)
+    drawPixel(cx + 1, cy + 2, cellW, cellH, headphoneBand)
+    drawPixel(cx + 12, cy + 2, cellW, cellH, headphoneBand)
+
+    // Cat Ears with Shading & Pink Inner Ear
+    drawPixelRect(cx + 2, cy + 2, 2, 2, cellW, cellH, catFur)
+    drawPixelRect(cx + 10, cy + 2, 2, 2, cellW, cellH, catFur)
+    drawPixel(cx + 3, cy + 3, cellW, cellH, accentCoral)
+    drawPixel(cx + 10, cy + 3, cellW, cellH, accentCoral)
+
+    // Cat Head Contour & Fur Fill
+    drawPixelRect(cx + 2, cy + 4, 10, 6, cellW, cellH, catFur)
+    drawPixelRect(cx + 3, cy + 3, 8, 1, cellW, cellH, catFur)
+    // Lower jaw cheek shading
+    drawPixelRect(cx + 2, cy + 9, 10, 1, cellW, cellH, catShade)
+    if (!pure) {
+        drawPixel(cx + 3, cy + 8, cellW, cellH, accentCoral.copy(alpha = 0.6f))
+        drawPixel(cx + 10, cy + 8, cellW, cellH, accentCoral.copy(alpha = 0.6f))
+    }
+
+    // Glowing Headphone Earcups (flash brighter on bass/beat!)
+    val cupColor = if (pure) PureWhite else if (bass > 0.45f || beat > 0.45f) accentYellow else accentCoral
+    drawPixelRect(cx, cy + 4, 2, 4, cellW, cellH, cupColor)
+    drawPixelRect(cx + 12, cy + 4, 2, 4, cellW, cellH, cupColor)
+    drawPixelRect(cx + 1, cy + 5, 1, 2, cellW, cellH, headphoneBand)
+    drawPixelRect(cx + 12, cy + 5, 1, 2, cellW, cellH, headphoneBand)
+
+    // Whiskers
+    drawPixel(cx + 2, cy + 7, cellW, cellH, catOutline)
+    drawPixel(cx + 11, cy + 7, cellW, cellH, catOutline)
+
+    // Expressive Eyes & Nose
+    val eyeColor = if (pure) PureBlack else PixelInk
+    when {
+        blink -> {
+            drawPixelRect(cx + 4, cy + 6, 2, 1, cellW, cellH, catShade)
+            drawPixelRect(cx + 8, cy + 6, 2, 1, cellW, cellH, catShade)
+        }
+        happySquint -> {
+            // Cute arcade "^  ^" beat-drop eyes
+            drawPixel(cx + 4, cy + 6, cellW, cellH, eyeColor)
+            drawPixel(cx + 5, cy + 5, cellW, cellH, eyeColor)
+            drawPixel(cx + 6, cy + 6, cellW, cellH, eyeColor)
+            drawPixel(cx + 8, cy + 6, cellW, cellH, eyeColor)
+            drawPixel(cx + 9, cy + 5, cellW, cellH, eyeColor)
+            drawPixel(cx + 10, cy + 6, cellW, cellH, eyeColor)
+        }
+        else -> {
+            drawPixelRect(cx + 4, cy + 5, 2, 2, cellW, cellH, eyeColor)
+            drawPixelRect(cx + 8, cy + 5, 2, 2, cellW, cellH, eyeColor)
+            // Eye shine glints
+            drawPixel(cx + 4, cy + 5, cellW, cellH, PureWhite)
+            drawPixel(cx + 8, cy + 5, cellW, cellH, PureWhite)
+        }
+    }
+    // Nose & cute ":3" smile
+    drawPixelRect(cx + 6, cy + 7, 2, 1, cellW, cellH, accentCoral)
+    drawPixel(cx + 5, cy + 8, cellW, cellH, eyeColor)
+    drawPixel(cx + 8, cy + 8, cellW, cellH, eyeColor)
+
+    // Cat Torso / Hoodie & Beat-Sync Paws
+    drawPixelRect(cx + 3, cy + 10, 8, 4, cellW, cellH, if (pure) PureWhite else headphoneBand)
+    drawPixelRect(cx + 5, cy + 10, 4, 4, cellW, cellH, catShade)
+    val leftPawLift = if (isPlaying && (((cycle * 4f).toInt() % 2 == 0) || beat > 0.55f)) 1 else 0
+    val rightPawLift = if (isPlaying && (((cycle * 4f).toInt() % 2 == 1) || bass > 0.55f)) 1 else 0
+    drawPixelRect(cx - 2, cy + 13 - leftPawLift, 4, 2, cellW, cellH, catFur)
+    drawPixelRect(cx + 12, cy + 13 - rightPawLift, 4, 2, cellW, cellH, catFur)
+
+    // 4. Pro DJ Console & Dual Spinning Vinyl Turntables (x=12..51, y=16..24)
+    drawPixelRect(12, 16, 40, 8, cellW, cellH, deskBody)
+    drawPixelRect(12, 16, 40, 1, cellW, cellH, deskHighlight)
     if (pure) {
-        drawPixelRect(9, 13, 22, 3, cellW, cellH, PureBlack)
+        drawPixelRect(12, 23, 40, 1, cellW, cellH, PureWhite)
+        drawPixelRect(12, 16, 1, 8, cellW, cellH, PureWhite)
+        drawPixelRect(51, 16, 1, 8, cellW, cellH, PureWhite)
     }
 
-    // Two Spinning Turntables
-    val spinFrame = (cycle * 4f).toInt() % 4
-    listOf(10, 25).forEach { vx ->
-        drawPixelRect(vx, 13, 5, 3, cellW, cellH, vinylColor)
-        drawPixel(vx + 2, 14, cellW, cellH, accentCoral)
-        val glintOffsets = listOf(0 to 0, 4 to 0, 4 to 2, 0 to 2)
-        val (gx, gy) = glintOffsets[spinFrame]
-        drawPixel(vx + gx, 13 + gy, cellW, cellH, headphoneColor)
+    val spinFrame = if (isPlaying) ((cycle * 8f).toInt() % 4) else 0
+    listOf(14, 41).forEachIndexed { idx, vx ->
+        // Turntable Platter Base
+        drawPixelRect(vx, 17, 9, 6, cellW, cellH, if (pure) PureWhite else Color(0xFF151E30))
+        drawPixelRect(vx + 1, 18, 7, 4, cellW, cellH, vinylColor)
+        // Vinyl Center Label
+        drawPixelRect(vx + 4, 19, 1, 2, cellW, cellH, accentCoral)
+        // Rotating Glint Dot
+        val glints = listOf(1 to 1, 6 to 1, 6 to 4, 1 to 4)
+        val (gx, gy) = glints[(spinFrame + idx * 2) % 4]
+        drawPixel(vx + gx, 17 + gy, cellW, cellH, headphoneBand)
+        // Metallic Tonearm
+        val armX = if (idx == 0) vx + 8 else vx
+        drawPixelRect(armX, 17, 1, 4, cellW, cellH, if (pure) PureBlack else accentYellow)
     }
 
-    // Mixer LEDs & Crossfader in center
-    val faderX = 18 + (if (isPlaying) ((cycle * 4f).toInt() % 3) else 1)
-    drawPixelRect(17, 14, 6, 1, cellW, cellH, if (pure) PureWhite else Color(0xFF131B2B))
-    drawPixel(faderX, 14, cellW, cellH, accentYellow)
-    drawPixel(18, 13, cellW, cellH, if (beatStep == 0) accentMint else accentCoral)
-    drawPixel(21, 13, cellW, cellH, if (beatStep == 1) accentMint else headphoneColor)
+    // Center Mixer with Live Frequency Meters (Bass L, Treble R)
+    drawPixelRect(25, 17, 14, 6, cellW, cellH, if (pure) PureBlack else Color(0xFF121A2A))
+    val leftMeter = if (isPlaying) (1 + (bass * 4f).roundToInt()).coerceIn(1, 4) else 1
+    val rightMeter = if (isPlaying) (1 + (treble * 4f).roundToInt()).coerceIn(1, 4) else 1
+    for (m in 0 until leftMeter) {
+        drawPixel(27, 21 - m, cellW, cellH, if (pure) PureWhite else if (m == 3) accentCoral else accentMint)
+    }
+    for (m in 0 until rightMeter) {
+        drawPixel(36, 21 - m, cellW, cellH, if (pure) PureWhite else if (m == 3) accentCoral else headphoneBand)
+    }
+    // Crossfader sliding with Mid energy
+    val faderPos = 29 + (if (isPlaying) (mid * 5f).roundToInt().coerceIn(0, 5) else 2)
+    drawPixelRect(29, 21, 6, 1, cellW, cellH, if (pure) PureWhite else deskHighlight)
+    drawPixelRect(faderPos, 20, 1, 3, cellW, cellH, accentYellow)
 
-    // Floating Pixel Music Notes when playing
-    if (isPlaying) {
-        val floatStep = (cycle * 6f).toInt() % 6
-        val note1Y = (8 - floatStep).coerceAtLeast(1)
-        val note2Y = (10 - ((floatStep + 3) % 6)).coerceAtLeast(1)
-        // Left note
-        drawPixel(10, note1Y, cellW, cellH, accentYellow)
-        drawPixel(11, note1Y, cellW, cellH, accentYellow)
-        drawPixel(10, note1Y + 1, cellW, cellH, accentYellow)
-        drawPixel(9, note1Y + 2, cellW, cellH, accentYellow)
-        drawPixel(10, note1Y + 2, cellW, cellH, accentYellow)
-        // Right note
-        drawPixel(29, note2Y, cellW, cellH, headphoneColor)
-        drawPixel(30, note2Y, cellW, cellH, headphoneColor)
-        drawPixel(29, note2Y + 1, cellW, cellH, headphoneColor)
-        drawPixel(28, note2Y + 2, cellW, cellH, headphoneColor)
-        drawPixel(29, note2Y + 2, cellW, cellH, headphoneColor)
+    // 5. Treble-Synced Floating Music Notes
+    if (isPlaying && (spectrum.energy > 0.08f || mid > 0.08f)) {
+        val liftA = ((cycle * 8f + treble * 4f).toInt() % 8)
+        val liftB = ((cycle * 8f + mid * 4f + 4).toInt() % 8)
+        val ny1 = (11 - liftA).coerceIn(2, 11)
+        val ny2 = (12 - liftB).coerceIn(2, 12)
+        // Note Left
+        drawPixelRect(16, ny1, 2, 1, cellW, cellH, accentYellow)
+        drawPixel(16, ny1 + 1, cellW, cellH, accentYellow)
+        drawPixelRect(15, ny1 + 2, 2, 1, cellW, cellH, accentYellow)
+        // Note Right
+        drawPixelRect(46, ny2, 2, 1, cellW, cellH, headphoneBand)
+        drawPixel(46, ny2 + 1, cellW, cellH, headphoneBand)
+        drawPixelRect(45, ny2 + 2, 2, 1, cellW, cellH, headphoneBand)
     }
 
-    // Bottom 12-bar Pixel Equalizer (rows 18..20)
+    // 6. Full 12-Band Real-Time Audio Frequency Spectrum Wall (rows 27..34)
+    val barWidth = 3
+    val barGap = 2
+    val totalBarW = 12 * barWidth + 11 * barGap // 58 cols
+    val startX = (cols - totalBarW) / 2
+    val maxBarHeight = 7
+
     for (b in 0 until 12) {
-        val barX = 4 + b * 3
-        val wave = (sin(twinkle * 2f + b * 0.8f) + 1f) * 0.5f
-        val barH = if (isPlaying) (1 + (wave * 3f).toInt()).coerceIn(1, 3) else 1
+        val bx = startX + b * (barWidth + barGap)
+        val level = if (isPlaying) spectrum.bands[b] else 0f
+        val barH = if (isPlaying) {
+            (1 + (level * (maxBarHeight - 1)).roundToInt()).coerceIn(1, maxBarHeight)
+        } else {
+            1
+        }
         val barColor = when {
             pure -> PureWhite
-            b % 3 == 0 -> headphoneColor
-            b % 3 == 1 -> accentCoral
-            else -> accentMint
+            b < 4 -> accentCoral
+            b < 8 -> accentYellow
+            else -> headphoneBand
         }
         for (h in 0 until barH) {
-            drawPixelRect(barX, 20 - h, 2, 1, cellW, cellH, barColor)
+            drawPixelRect(bx, 34 - h, barWidth, 1, cellW, cellH, barColor)
+        }
+        // Floating peak cap 1px above hot frequency bands
+        if (isPlaying && level > 0.35f) {
+            val peakY = (34 - barH - 1).coerceAtLeast(26)
+            drawPixelRect(bx, peakY, barWidth, 1, cellW, cellH, if (pure) PureWhite else accentMint)
         }
     }
 }
@@ -694,81 +902,150 @@ private fun DrawScope.drawRetroTapeScene(
     cycle: Float,
     twinkle: Float,
     isPlaying: Boolean,
+    spectrum: AudioSpectrumState,
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val bgColor = if (pure) PureBlack else Color(0xFF10192B)
-    val shellOuter = if (pure) PureWhite else Color(0xFF2B3A54)
-    val shellInner = if (pure) PureBlack else Color(0xFF1B2538)
+    val bgColor = if (pure) PureBlack else Color(0xFF0C1424)
+    val shellOuter = if (pure) PureWhite else Color(0xFF334566)
+    val shellInner = if (pure) PureBlack else Color(0xFF1A253B)
     val labelTop = if (pure) PureWhite else colors.coral
-    val labelStripe = if (pure) PureWhite else colors.yellow
-    val windowBg = if (pure) PureBlack else Color(0xFF0A101B)
+    val labelMid = if (pure) PureBlack else colors.yellow
+    val windowBg = if (pure) PureBlack else Color(0xFF070C15)
     val spoolRing = if (pure) PureWhite else colors.cyan
     val vuMint = if (pure) PureWhite else colors.mint
 
+    val bass = if (isPlaying) spectrum.bass else 0f
+    val mid = if (isPlaying) spectrum.mid else 0f
+    val treble = if (isPlaying) spectrum.treble else 0f
+
     drawRect(bgColor)
-    drawStarField(cols, rows, cellW, cellH, twinkle, pure, labelStripe, spoolRing)
+    drawStarField(cols, rows - 8, cellW, cellH, twinkle, treble, pure, labelMid, spoolRing)
 
-    // Cassette Outer Body (x=7..32, y=3..18)
-    drawPixelRect(7, 3, 26, 16, cellW, cellH, shellOuter)
-    drawPixelRect(8, 4, 24, 14, cellW, cellH, shellInner)
+    // 1. Top Live Frequency Oscilloscope Waveform (rows 2..6, x=11..52)
+    drawPixelRect(11, 2, 42, 5, cellW, cellH, if (pure) PureBlack else Color(0xFF070B14))
+    if (pure) {
+        drawPixelRect(11, 2, 42, 1, cellW, cellH, PureWhite)
+        drawPixelRect(11, 6, 42, 1, cellW, cellH, PureWhite)
+    }
+    for (x in 12..51) {
+        val norm = (x - 12) / 39f
+        val bandIdx = (norm * 11f).toInt().coerceIn(0, 11)
+        val bandVal = if (isPlaying) spectrum.bands[bandIdx] else 0f
+        val oscWave = sin(twinkle * 3f + x * 0.45f)
+        val dy = if (isPlaying) (oscWave * (0.4f + bandVal * 1.8f)).roundToInt().coerceIn(-2, 2) else 0
+        val waveColor = when {
+            pure -> PureWhite
+            bandVal > 0.65f -> labelTop
+            bandVal > 0.30f -> labelMid
+            else -> spoolRing
+        }
+        drawPixel(x, 4 + dy, cellW, cellH, waveColor)
+    }
 
-    // Corner Screws
-    listOf(9 to 5, 30 to 5, 9 to 16, 30 to 16).forEach { (sx, sy) ->
+    // 2. High-Detail 3D-Shaded Retro Cassette Body (x=12..51, y=8..27)
+    drawPixelRect(12, 8, 40, 20, cellW, cellH, shellOuter)
+    drawPixelRect(13, 9, 38, 18, cellW, cellH, shellInner)
+    if (!pure) {
+        // Subtle bevel highlight on top & left inner edge
+        drawPixelRect(13, 9, 38, 1, cellW, cellH, Color(0xFF4A628D))
+    }
+
+    // Corner Metallic Screws
+    listOf(14 to 10, 49 to 10, 14 to 25, 49 to 25).forEach { (sx, sy) ->
         drawPixel(sx, sy, cellW, cellH, spoolRing)
     }
 
-    // Label Band
-    drawPixelRect(10, 5, 20, 3, cellW, cellH, labelTop)
-    drawPixelRect(10, 8, 20, 1, cellW, cellH, labelStripe)
+    // Cassette Label Band (y=11..15)
+    drawPixelRect(16, 11, 32, 3, cellW, cellH, labelTop)
+    drawPixelRect(16, 14, 32, 1, cellW, cellH, labelMid)
+    // Micro Pixel Title Marks on Label
+    drawPixelRect(18, 12, 8, 1, cellW, cellH, if (pure) PureBlack else PureWhite)
+    drawPixelRect(28, 12, 5, 1, cellW, cellH, if (pure) PureBlack else PureWhite.copy(alpha = 0.7f))
+    drawPixelRect(43, 12, 3, 1, cellW, cellH, if (pure) PureBlack else labelMid)
 
-    // Tape Window (x=11..28, y=10..13)
-    drawPixelRect(11, 10, 18, 4, cellW, cellH, windowBg)
+    // Transparent Tape Window (x=17..46, y=16..21)
+    drawPixelRect(17, 16, 30, 6, cellW, cellH, windowBg)
     if (pure) {
-        drawPixelRect(11, 10, 18, 1, cellW, cellH, PureWhite)
-        drawPixelRect(11, 13, 18, 1, cellW, cellH, PureWhite)
+        drawPixelRect(17, 16, 30, 1, cellW, cellH, PureWhite)
+        drawPixelRect(17, 21, 30, 1, cellW, cellH, PureWhite)
+    }
+    // Glass diagonal pixel reflection inside window
+    if (!pure) {
+        drawPixel(29, 17, cellW, cellH, PureWhite.copy(alpha = 0.25f))
+        drawPixel(30, 18, cellW, cellH, PureWhite.copy(alpha = 0.25f))
+        drawPixel(31, 19, cellW, cellH, PureWhite.copy(alpha = 0.25f))
     }
 
-    // Tape Ribbon connecting spools
-    val ribbonShift = if (isPlaying) ((cycle * 8f).toInt() % 2) else 0
-    for (tx in 16..23 step 2) {
-        drawPixel(tx + ribbonShift, 11, cellW, cellH, if (pure) PureWhite else colors.mutedText)
+    // Animated Magnetic Tape Ribbon between Spools
+    val ribbonShift = if (isPlaying) ((cycle * 10f).toInt() % 2) else 0
+    for (tx in 26..37 step 2) {
+        drawPixel(tx + ribbonShift, 18, cellW, cellH, if (pure) PureWhite else Color(0xFF7082A0))
+        drawPixel(tx + (1 - ribbonShift), 19, cellW, cellH, if (pure) PureWhite else Color(0xFF4F5E78))
     }
 
-    // Spinning Spools at x=13..15 and x=24..26
-    val spokeFrame = if (isPlaying) ((cycle * 8f).toInt() % 4) else 0
-    listOf(13, 24).forEach { sx ->
-        drawPixelRect(sx, 10, 3, 3, cellW, cellH, spoolRing)
-        drawPixel(sx + 1, 11, cellW, cellH, windowBg)
-        val notch = when (spokeFrame) {
-            0 -> 1 to 0
-            1 -> 2 to 1
-            2 -> 1 to 2
-            else -> 0 to 1
+    // Detailed Rotating Toothed Spools (5x5 wheels at x=19 and x=40)
+    val spokeFrame = if (isPlaying) ((cycle * 10f).toInt() % 4) else 0
+    listOf(19, 40).forEachIndexed { idx, sx ->
+        val spoolAccent = if (pure) PureWhite else if (idx == 0) spoolRing else labelMid
+        drawPixelRect(sx + 1, 16, 3, 5, cellW, cellH, spoolAccent)
+        drawPixelRect(sx, 17, 5, 3, cellW, cellH, spoolAccent)
+        drawPixelRect(sx + 1, 17, 3, 3, cellW, cellH, windowBg)
+        drawPixel(sx + 2, 18, cellW, cellH, PureWhite)
+        val notch = when ((spokeFrame + idx) % 4) {
+            0 -> 2 to 1
+            1 -> 3 to 2
+            2 -> 2 to 3
+            else -> 1 to 2
         }
-        drawPixel(sx + notch.first, 10 + notch.second, cellW, cellH, labelStripe)
+        drawPixel(sx + notch.first, 16 + notch.second, cellW, cellH, labelTop)
     }
 
-    // Trapezoid bottom pinch rollers
-    drawPixelRect(13, 15, 14, 3, cellW, cellH, if (pure) PureWhite else Color(0xFF111827))
-    drawPixel(16, 16, cellW, cellH, labelStripe)
-    drawPixel(23, 16, cellW, cellH, labelStripe)
-    drawPixelRect(19, 16, 2, 1, cellW, cellH, spoolRing)
+    // Bottom Trapezoid Pinch Rollers & Capstans (y=23..27)
+    drawPixelRect(19, 23, 26, 4, cellW, cellH, if (pure) PureWhite else Color(0xFF101725))
+    drawPixelRect(23, 24, 2, 2, cellW, cellH, if (pure) PureBlack else labelMid)
+    drawPixelRect(39, 24, 2, 2, cellW, cellH, if (pure) PureBlack else labelMid)
+    drawPixelRect(30, 25, 4, 1, cellW, cellH, if (pure) PureBlack else spoolRing)
 
-    // Side Vertical VU Meters (x=2..4 and x=35..37)
-    val vuLevels = 8
-    for (side in listOf(2, 35)) {
-        val phaseShift = if (side == 2) 0f else 1.1f
-        val wave = (sin(twinkle * 2.2f + phaseShift) + 1f) * 0.5f
-        val active = if (isPlaying) (2 + (wave * (vuLevels - 1)).toInt()).coerceIn(1, vuLevels) else 2
-        for (i in 0 until active) {
-            val col = when {
+    // 3. Dual Flanking 10-Segment Stereo VU Towers (Bass/Mid Left, Mid/Treble Right)
+    val vuLevels = 10
+    val leftActive = if (isPlaying) (1 + ((bass * 0.7f + mid * 0.3f) * (vuLevels - 1)).roundToInt()).coerceIn(1, vuLevels) else 2
+    val rightActive = if (isPlaying) (1 + ((treble * 0.65f + mid * 0.35f) * (vuLevels - 1)).roundToInt()).coerceIn(1, vuLevels) else 2
+
+    listOf(3 to leftActive, 56 to rightActive).forEach { (vx, active) ->
+        drawPixelRect(vx, 7, 5, 21, cellW, cellH, if (pure) PureBlack else Color(0xFF070C15))
+        if (pure) {
+            drawPixelRect(vx, 7, 5, 1, cellW, cellH, PureWhite)
+            drawPixelRect(vx, 27, 5, 1, cellW, cellH, PureWhite)
+        }
+        for (seg in 0 until active) {
+            val segColor = when {
                 pure -> PureWhite
-                i >= 6 -> colors.coral
-                i >= 4 -> colors.yellow
+                seg >= 8 -> labelTop
+                seg >= 5 -> labelMid
                 else -> vuMint
             }
-            drawPixelRect(side, 17 - i * 2, 3, 1, cellW, cellH, col)
+            drawPixelRect(vx + 1, 26 - seg * 2, 3, 1, cellW, cellH, segColor)
+        }
+    }
+
+    // 4. Bottom 12-Band Real-Time Spectrum Strip (rows 29..34)
+    val barWidth = 3
+    val barGap = 2
+    val totalBarW = 12 * barWidth + 11 * barGap
+    val startX = (cols - totalBarW) / 2
+    for (b in 0 until 12) {
+        val bx = startX + b * (barWidth + barGap)
+        val level = if (isPlaying) spectrum.bands[b] else 0f
+        val barH = if (isPlaying) (1 + (level * 5f).roundToInt()).coerceIn(1, 6) else 1
+        val c = when {
+            pure -> PureWhite
+            b % 3 == 0 -> spoolRing
+            b % 3 == 1 -> labelTop
+            else -> vuMint
+        }
+        for (h in 0 until barH) {
+            drawPixelRect(bx, 34 - h, barWidth, 1, cellW, cellH, c)
         }
     }
 }
@@ -781,65 +1058,156 @@ private fun DrawScope.drawSynthCityScene(
     cycle: Float,
     twinkle: Float,
     isPlaying: Boolean,
+    spectrum: AudioSpectrumState,
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val skyColor = if (pure) PureBlack else Color(0xFF0A1020)
+    val skyTop = if (pure) PureBlack else Color(0xFF070B1A)
+    val skyHorizon = if (pure) PureBlack else Color(0xFF1A1538)
     val cyan = if (pure) PureWhite else colors.cyan
     val coral = if (pure) PureWhite else colors.coral
     val yellow = if (pure) PureWhite else colors.yellow
     val mint = if (pure) PureWhite else colors.mint
-    val buildingColor = if (pure) PureBlack else Color(0xFF1A2640)
+    val backBuilding = if (pure) PureBlack else Color(0xFF131D34)
+    val frontBuilding = if (pure) PureBlack else Color(0xFF1C2947)
 
-    drawRect(skyColor)
-    drawStarField(cols, 12, cellW, cellH, twinkle, pure, yellow, cyan)
+    val bass = if (isPlaying) spectrum.bass else 0f
+    val mid = if (isPlaying) spectrum.mid else 0f
+    val treble = if (isPlaying) spectrum.treble else 0f
+    val energy = if (isPlaying) spectrum.energy else 0f
+    val beat = if (isPlaying) spectrum.beatPulse else 0f
 
-    // Pixel Moon (x=32..35, y=2..5)
-    drawPixelRect(33, 2, 3, 4, cellW, cellH, yellow)
-    drawPixelRect(32, 3, 1, 2, cellW, cellH, yellow)
-    drawPixelRect(34, 3, 2, 2, cellW, cellH, skyColor)
-
-    // Gliding Pixel Spaceship
-    val shipX = ((cycle * cols).toInt()) % (cols + 8) - 4
-    val shipY = 4 + (if (sin(twinkle * 2f) > 0f) 0 else 1)
-    if (shipX in 0 until cols - 3) {
-        drawPixelRect(shipX, shipY + 1, 4, 1, cellW, cellH, cyan)
-        drawPixelRect(shipX + 1, shipY, 2, 1, cellW, cellH, coral)
-        if (shipX - 1 >= 0) drawPixel(shipX - 1, shipY + 1, cellW, cellH, yellow)
-        if (shipX - 2 >= 0 && isPlaying) drawPixel(shipX - 2, shipY + 1, cellW, cellH, coral)
+    // 1. Synthwave Sky Gradient & Horizon Glow
+    drawRect(skyTop)
+    if (!pure) {
+        drawPixelRect(0, 12, cols, 16, cellW, cellH, skyHorizon)
+        if (bass > 0.15f) {
+            drawPixelRect(0, 20, cols, 8, cellW, cellH, coral.copy(alpha = (0.08f + bass * 0.18f).coerceIn(0f, 0.28f)))
+        }
     }
 
-    // Audio-Reactive Equalizer Skyline Buildings
-    val baseHeights = listOf(7, 10, 6, 12, 8, 11, 7, 9, 6, 8)
-    baseHeights.forEachIndexed { idx, baseH ->
-        val bx = idx * 4
-        val wave = (sin(twinkle * 2f + idx * 0.9f) + 1f) * 0.5f
-        val pulseAdd = if (isPlaying) (wave * 4f).toInt() else 0
-        val h = (baseH + pulseAdd).coerceIn(5, 14)
-        val topY = rows - h
+    drawStarField(cols, 16, cellW, cellH, twinkle, treble, pure, yellow, cyan)
 
-        drawPixelRect(bx, topY, 3, h, cellW, cellH, buildingColor)
+    // 2. Giant Striped Synthwave Retro Sun / Moon (centered around x=25..38, y=4..17)
+    val sunPulse = if (isPlaying && beat > 0.45f) 1 else 0
+    val sunTop = 5 - sunPulse
+    for (sy in 0 until 11) {
+        // Horizontal synthwave scan-cuts in lower half of the sun
+        if (sy >= 6 && sy % 2 == 1) continue
+        val halfSpan = when {
+            sy == 0 || sy == 10 -> 3
+            sy == 1 || sy == 9 -> 5
+            sy == 2 || sy == 8 -> 6
+            else -> 7
+        }
+        val sunColor = when {
+            pure -> PureWhite
+            sy < 4 -> yellow
+            sy < 7 -> Color(0xFFFF9F43)
+            else -> coral
+        }
+        drawPixelRect(32 - halfSpan, sunTop + sy, halfSpan * 2, 1, cellW, cellH, sunColor)
+    }
+
+    // 3. Detailed Gliding Synth Jet with Audio-Reactive Plasma Trail
+    val shipX = ((cycle * (cols + 14)).toInt()) % (cols + 14) - 8
+    val shipY = 4 + (if (sin(twinkle * 2f) > 0f) 0 else 1)
+    if (shipX in -6 until cols) {
+        if (shipX + 2 in 0 until cols - 3) {
+            drawPixelRect(shipX + 2, shipY, 2, 1, cellW, cellH, coral) // cockpit
+            drawPixelRect(shipX, shipY + 1, 6, 1, cellW, cellH, cyan) // fuselage
+            drawPixelRect(shipX + 1, shipY + 2, 3, 1, cellW, cellH, yellow) // wing accent
+        }
+        // Energy-reactive plasma trail length (2..6 pixels)
+        val trailLen = if (isPlaying) (2 + (energy * 4f + treble * 2f).roundToInt()).coerceIn(2, 6) else 2
+        for (t in 1..trailLen) {
+            val tx = shipX - t
+            if (tx in 0 until cols) {
+                val tc = when {
+                    pure -> PureWhite.copy(alpha = 1f - t / 7f)
+                    t <= 2 -> yellow
+                    t <= 4 -> coral
+                    else -> cyan.copy(alpha = 0.65f)
+                }
+                drawPixel(tx, shipY + 1, cellW, cellH, tc)
+            }
+        }
+    }
+
+    // 4. Back Parallax Skyline Silhouettes pulsing subtly with Mid frequencies
+    val backHeights = listOf(10, 14, 9, 15, 11, 13, 9, 14, 10, 12, 8, 13)
+    backHeights.forEachIndexed { idx, baseH ->
+        val bx = idx * 5 + 2
+        val midAdd = if (isPlaying) (mid * 3f).roundToInt() else 0
+        val h = (baseH + midAdd).coerceIn(7, 17)
+        val topY = 29 - h
+        drawPixelRect(bx, topY, 4, h, cellW, cellH, backBuilding)
         if (pure) {
-            drawPixelRect(bx, topY, 3, 1, cellW, cellH, PureWhite)
+            drawPixelRect(bx, topY, 4, 1, cellW, cellH, PureWhite.copy(alpha = 0.55f))
+        }
+    }
+
+    // 5. Front-Layer 12 Frequency-Synced Skyscrapers (1 tower per FFT band!)
+    val baseFrontHeights = listOf(8, 11, 7, 13, 9, 12, 10, 13, 8, 11, 9, 10)
+    val baseRow = 29
+    for (idx in 0 until 12) {
+        val bx = 2 + idx * 5
+        val bandLevel = if (isPlaying) spectrum.bands[idx] else 0f
+        val freqHeightBoost = if (isPlaying) (bandLevel * 7f).roundToInt() else 0
+        val h = (baseFrontHeights[idx] + freqHeightBoost).coerceIn(6, 20)
+        val topY = baseRow - h
+
+        val towerAccent = when {
+            pure -> PureWhite
+            idx % 3 == 0 -> cyan
+            idx % 3 == 1 -> coral
+            else -> mint
+        }
+
+        // Building Body
+        drawPixelRect(bx, topY, 4, h, cellW, cellH, frontBuilding)
+        if (pure) {
+            drawPixelRect(bx, topY, 4, 1, cellW, cellH, PureWhite)
             drawPixelRect(bx, topY, 1, h, cellW, cellH, PureWhite)
         } else {
-            val roofColor = when (idx % 3) {
-                0 -> cyan
-                1 -> coral
-                else -> mint
+            drawPixelRect(bx, topY, 4, 1, cellW, cellH, towerAccent)
+        }
+
+        // Rooftop Frequency Spire (shoots upward when band is hot!)
+        if (isPlaying && bandLevel > 0.35f) {
+            val spireH = (1 + (bandLevel * 3f).roundToInt()).coerceIn(1, 3)
+            for (s in 1..spireH) {
+                val sy = (topY - s).coerceAtLeast(1)
+                drawPixel(bx + 1, sy, cellW, cellH, if (pure) PureWhite else yellow)
             }
-            drawPixelRect(bx, topY, 3, 1, cellW, cellH, roofColor)
         }
 
         // Lit Pixel Windows
-        for (wy in (topY + 2) until (rows - 1) step 2) {
-            val lit = ((idx + wy + (if (isPlaying) (cycle * 4f).toInt() else 0)) % 2 == 0)
-            if (lit) {
-                drawPixel(bx + 1, wy, cellW, cellH, if (pure) PureWhite else yellow.copy(alpha = 0.85f))
+        for (wy in (topY + 2) until baseRow step 2) {
+            val litLeft = ((idx + wy + (if (isPlaying) (cycle * 4f).toInt() else 0)) % 2 == 0)
+            val litRight = ((idx * 2 + wy) % 3 == 0) || (isPlaying && bandLevel > 0.5f)
+            if (litLeft) {
+                drawPixel(bx + 1, wy, cellW, cellH, if (pure) PureWhite else yellow.copy(alpha = 0.88f))
             }
+            if (litRight) {
+                drawPixel(bx + 2, wy, cellW, cellH, if (pure) PureWhite else towerAccent.copy(alpha = 0.78f))
+            }
+        }
+
+        // Mirrored Neon Water Reflection in Bottom Synth Grid (rows 30..35)
+        val reflH = (1 + (bandLevel * 4f).roundToInt()).coerceIn(1, 5)
+        for (ry in 0 until reflH) {
+            val alpha = (0.55f - ry * 0.11f).coerceIn(0.15f, 0.55f)
+            drawPixelRect(bx, 30 + ry, 4, 1, cellW, cellH, towerAccent.copy(alpha = alpha))
         }
     }
 
-    // Synth horizon ground line
-    drawPixelRect(0, rows - 1, cols, 1, cellW, cellH, cyan)
+    // 6. Synthwave Horizon Neon Grid Floor (rows 29..35)
+    drawPixelRect(0, 29, cols, 1, cellW, cellH, if (pure) PureWhite else cyan.copy(alpha = 0.65f + bass * 0.35f))
+    if (!pure) {
+        drawPixelRect(0, 32, cols, 1, cellW, cellH, coral.copy(alpha = 0.28f + bass * 0.25f))
+        drawPixelRect(0, 35, cols, 1, cellW, cellH, cyan.copy(alpha = 0.45f))
+    } else {
+        drawPixelRect(0, 35, cols, 1, cellW, cellH, PureWhite)
+    }
 }
