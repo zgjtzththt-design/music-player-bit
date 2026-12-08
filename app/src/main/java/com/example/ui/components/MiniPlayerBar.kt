@@ -51,6 +51,7 @@ fun MiniPlayerContent(
 ) {
     val colors = PixelTheme.colors
     val barRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.975f)
+    val blurTap = LocalBlurTapEffect.current
     val progress = if (playback.durationMs > 0L) {
         (playback.positionMs.toFloat() / playback.durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -61,6 +62,7 @@ fun MiniPlayerContent(
         modifier = modifier
             .fillMaxWidth()
             .testTag("mini_player_bar")
+            .pixelTapGlow(barRecoil.pressDepth, blurTap, cornerRadius = 14.dp)
             .graphicsLayer {
                 scaleX = barRecoil.scale
                 scaleY = barRecoil.scale

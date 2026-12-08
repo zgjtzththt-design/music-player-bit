@@ -31,6 +31,20 @@
     <string name="section_recent_tracks">Vos Titres</string>
     <string name="section_quick_playlists">Playlists Rapides</string>
     <string name="tracks_count_format">%1$d titres</string>
+    <string name="stat_total_tracks">Titres</string>
+    <string name="stat_favorites">Favoris</string>
+    <string name="stat_offline">Hors ligne</string>
+    <string name="see_all_btn">Tout voir</string>
+    <string name="pixel_widget_title">Scène Pixel 8-Bit</string>
+    <string name="pixel_widget_scene_dj">Chat DJ</string>
+    <string name="pixel_widget_scene_tape">Cassette Rétro</string>
+    <string name="pixel_widget_scene_city">Ville Synth</string>
+    <string name="pixel_widget_playing">EN DIRECT</string>
+    <string name="pixel_widget_idle">EN ATTENTE</string>
+    <string name="pixel_widget_tap_hint">Touchez la scène</string>
+    <string name="pixel_widget_ready_prompt">Choisissez un titre pour lancer le rythme</string>
+    <string name="cd_pixel_widget_stage">Scène pixel art animée</string>
+    <string name="cd_switch_scene">Changer de scène pixel</string>
 
     <!-- Library -->
     <string name="search_tracks_hint">Rechercher titres ou artistes…</string>
@@ -113,6 +127,8 @@
     <string name="theme_dark">Sombre</string>
     <string name="theme_pure_dark">Noir Pur</string>
     <string name="cd_toggle_theme">Basculer le thème clair ou sombre</string>
+    <string name="blur_tap_effect_title">Flou transparent au toucher</string>
+    <string name="blur_tap_effect_desc">Afficher un halo flou transparent doux lors du toucher des boutons</string>
 
     <!-- Auto Local Folder Sync -->
     <string name="auto_sync_section">Ajout auto. de musiques locales</string>
@@ -143,4 +159,71 @@
     <string name="scanning_device_audio">Analyse de l’appareil…</string>
     <string name="device_scan_found_format">%1$d fichier(s) audio ajouté(s) depuis l’appareil</string>
     <string name="device_scan_none_msg">Aucun nouveau fichier audio trouvé sur l’appareil</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_step_format">%1$d / 3</string>
+    <string name="onboarding_skip_btn">Passer</string>
+    <string name="onboarding_welcome_subtitle">Votre lecteur musical pixel 8-bit est prêt</string>
+    <string name="onboarding_tap_sparkle_hint">Touchez la scène pour animer les pixels</string>
+    <string name="onboarding_next_btn">Continuer</string>
+    <string name="onboarding_lang_title">Choisissez votre langue</string>
+    <string name="onboarding_lang_subtitle">L’interface et le sens de lecture s’adaptent en direct</string>
+    <string name="onboarding_lang_rtl_tag">RTL • Droite à gauche</string>
+    <string name="onboarding_lang_ltr_tag">LTR • Gauche à droite</string>
+    <string name="onboarding_theme_title">Choisissez l’apparence</string>
+    <string name="onboarding_theme_subtitle">Clair, Sombre, Noir &amp; Blanc Pur ou Système</string>
+    <string name="onboarding_theme_preview_label">APERÇU EN DIRECT</string>
+    <string name="onboarding_theme_light_desc">Ciel clair de jour</string>
+    <string name="onboarding_theme_dark_desc">Studio nuit néon</string>
+    <string name="onboarding_theme_pure_dark_desc">Strict #000 &amp; #FFF</string>
+    <string name="onboarding_theme_system_desc">Suit l’appareil</string>
+    <string name="onboarding_finish_btn">Commencer l’écoute</string>
+    <string name="cd_onboarding_back">Étape précédente</string>
+    <string name="onboarding_slide_hint">Glissez pour continuer</string>
+    <string name="onboarding_slide_finish_hint">Glissez pour entrer</string>
+    <string name="onboarding_slide_knob_next">GLISSER</string>
+    <string name="onboarding_slide_knob_go">GO !</string>
+
+    <!-- Track Options Bottom Sheet -->
+    <string name="track_options_title">OPTIONS DU TITRE</string>
+    <string name="play_now">Lire maintenant</string>
+    <string name="play_now_desc">Lancer la lecture immédiatement</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="add_to_playlist_desc">Enregistrer dans une playlist</string>
+    <string name="save_offline_desc">Garder une copie locale hors ligne</string>
+    <string name="remove_offline_desc">Libérer de l’espace en cache</string>
+    <string name="delete_track_desc">Supprimer ce titre de la bibliothèque</string>
+    <string name="btn_close">Fermer</string>
+
+    <!-- Settings Categories & Detail Pages -->
+    <string name="settings_subtitle">Touchez une option pour l’ouvrir et la modifier</string>
+    <string name="cd_settings_back">Retour aux paramètres</string>
+    <string name="settings_blur_badge_on">Flou activé</string>
+    <string name="settings_blur_badge_off">Flou désactivé</string>
+    <string name="settings_folders_count_format">%1$d dossier(s) lié(s)</string>
+    <string name="settings_notif_required_badge">Toucher pour activer</string>
+    <string name="settings_blur_preview_hint">Touchez ce bouton pour tester le halo flouté</string>
+    <string name="settings_blur_test_btn">Tester le halo</string>
+
+    <!-- About App -->
+    <string name="about_app_title">À propos de l’app</string>
+    <string name="about_app_subtitle">Version 1.0 • Par xhyper</string>
+    <string name="about_badge_short">v1.0 • xhyper</string>
+    <string name="about_version_label">VERSION</string>
+    <string name="about_version_value">1.0</string>
+    <string name="about_release_tag">VERSION OFFICIELLE</string>
+    <string name="about_creator_label">PAR</string>
+    <string name="about_creator_name">xhyper</string>
+    <string name="about_creator_tagline">Façonné avec âme 8-bit et précision pixel</string>
+    <string name="about_tap_stage_hint">Touchez la cartouche pour animer</string>
+    <string name="about_spec_engine_label">AUDIO</string>
+    <string name="about_spec_engine_val">8-Bit &amp; Hi-Fi</string>
+    <string name="about_spec_offline_label">COFFRE</string>
+    <string name="about_spec_offline_val">Hors ligne prêt</string>
+    <string name="about_spec_themes_label">THÈMES</string>
+    <string name="about_spec_themes_val">4 modes studio</string>
+    <string name="about_spec_lang_label">LANGUES</string>
+    <string name="about_spec_lang_val">RTL &amp; LTR</string>
+    <string name="about_footer_stamp">PIXELBEAT • v1.0 • PAR xhyper</string>
 </resources>

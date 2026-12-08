@@ -180,9 +180,11 @@ fun PixelVolumeSideBar(
 
                     // Volume + button (48dp touch target)
                     val upRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.86f)
+                    val blurTap = LocalBlurTapEffect.current
                     Box(
                         modifier = Modifier
                             .testTag("volume_step_up_btn")
+                            .pixelTapGlow(upRecoil.pressDepth, blurTap, cornerRadius = 8.dp)
                             .graphicsLayer {
                                 scaleX = upRecoil.scale
                                 scaleY = upRecoil.scale
@@ -298,6 +300,7 @@ fun PixelVolumeSideBar(
                     Box(
                         modifier = Modifier
                             .testTag("volume_step_down_btn")
+                            .pixelTapGlow(downRecoil.pressDepth, blurTap, cornerRadius = 8.dp)
                             .graphicsLayer {
                                 scaleX = downRecoil.scale
                                 scaleY = downRecoil.scale
@@ -338,6 +341,7 @@ fun PixelVolumeSideBar(
                     Box(
                         modifier = Modifier
                             .testTag("volume_mute_btn")
+                            .pixelTapGlow(muteRecoil.pressDepth, blurTap, cornerRadius = 10.dp)
                             .graphicsLayer {
                                 scaleX = muteRecoil.scale
                                 scaleY = muteRecoil.scale

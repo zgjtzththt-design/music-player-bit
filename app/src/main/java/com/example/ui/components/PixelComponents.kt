@@ -24,8 +24,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import android.graphics.BlurMaskFilter
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,22 +34,30 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,17 +65,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,6 +98,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.local.TrackEntity
@@ -91,6 +109,8 @@ import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.PixelTimerTextStyle
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilkscreenFontFamily
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,6 +170,67 @@ fun pureMonochromeColorFilter(): ColorFilter {
     )
 }
 
+val LocalBlurTapEffect = compositionLocalOf { true }
+
+@Composable
+fun Modifier.pixelTapGlow(
+    depth: Float,
+    enabled: Boolean,
+    cornerRadius: Dp = 10.dp
+): Modifier {
+    val paint = remember { Paint() }
+    if (!enabled || depth <= 0.01f) return this
+    val colors = PixelTheme.colors
+    val blurMistColor = if (colors.isDark) PureWhite else Color(0xFF767A80)
+    val frostedTint = Color.White
+    val blurDp = (2.2f * depth).dp
+    return this
+        .drawBehind {
+            val blurRadiusPx = (16.dp.toPx() * depth).coerceAtLeast(1f)
+            val expandPx = 5.dp.toPx() * depth
+            val cornerPx = cornerRadius.toPx() + expandPx * 0.5f
+            val alpha = if (colors.isDark) {
+                (0.28f * depth).coerceIn(0f, 0.28f)
+            } else {
+                (0.22f * depth).coerceIn(0f, 0.22f)
+            }
+            drawIntoCanvas { canvas ->
+                val fwPaint = paint.asFrameworkPaint()
+                fwPaint.isAntiAlias = true
+                fwPaint.color = blurMistColor.copy(alpha = alpha).toArgb()
+                fwPaint.maskFilter = BlurMaskFilter(blurRadiusPx, BlurMaskFilter.Blur.NORMAL)
+                canvas.nativeCanvas.drawRoundRect(
+                    -expandPx,
+                    -expandPx,
+                    size.width + expandPx,
+                    size.height + expandPx,
+                    cornerPx,
+                    cornerPx,
+                    fwPaint
+                )
+            }
+        }
+        .blur(radius = blurDp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+        .drawWithContent {
+            drawContent()
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val rad = (size.maxDimension * 0.8f).coerceAtLeast(1f)
+            val cornerPx = cornerRadius.toPx()
+            drawRoundRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        frostedTint.copy(alpha = (0.34f * depth).coerceIn(0f, 0.34f)),
+                        frostedTint.copy(alpha = (0.14f * depth).coerceIn(0f, 0.14f)),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = rad
+                ),
+                cornerRadius = CornerRadius(cornerPx, cornerPx)
+            )
+        }
+}
+
 data class PixelRecoilState(
     val interactionSource: MutableInteractionSource,
     val scale: Float,
@@ -162,44 +243,91 @@ fun rememberPixelRecoilState(
     pressedScale: Float = 0.92f
 ): PixelRecoilState {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
     val scaleAnim = remember { Animatable(1f) }
     val depthAnim = remember { Animatable(0f) }
-    var wasPressed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isPressed, enabled, pressedScale) {
-        if (isPressed && enabled) {
-            wasPressed = true
-            coroutineScope {
-                launch { scaleAnim.animateTo(pressedScale, tween(durationMillis = 65)) }
-                launch { depthAnim.animateTo(1f, tween(durationMillis = 65)) }
-            }
-        } else if (wasPressed) {
-            wasPressed = false
-            if (scaleAnim.value > pressedScale + 0.02f) {
-                coroutineScope {
-                    launch { scaleAnim.animateTo(pressedScale, tween(durationMillis = 55)) }
-                    launch { depthAnim.animateTo(1f, tween(durationMillis = 55)) }
+    LaunchedEffect(interactionSource, enabled, pressedScale) {
+        if (!enabled) {
+            scaleAnim.snapTo(1f)
+            depthAnim.snapTo(0f)
+            return@LaunchedEffect
+        }
+        var pressJob: Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        coroutineScope {
+                            launch {
+                                scaleAnim.animateTo(
+                                    pressedScale,
+                                    tween(durationMillis = 35, easing = LinearEasing)
+                                )
+                            }
+                            launch {
+                                depthAnim.animateTo(
+                                    1f,
+                                    tween(durationMillis = 35, easing = LinearEasing)
+                                )
+                            }
+                        }
+                    }
                 }
-            }
-            coroutineScope {
-                launch {
-                    scaleAnim.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = 0.42f,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    )
+                is PressInteraction.Release -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        if (depthAnim.value < 0.85f) {
+                            coroutineScope {
+                                launch {
+                                    scaleAnim.animateTo(
+                                        pressedScale,
+                                        tween(durationMillis = 45, easing = LinearEasing)
+                                    )
+                                }
+                                launch {
+                                    depthAnim.animateTo(
+                                        1f,
+                                        tween(durationMillis = 45, easing = LinearEasing)
+                                    )
+                                }
+                            }
+                            delay(55)
+                        }
+                        coroutineScope {
+                            launch {
+                                scaleAnim.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.45f,
+                                        stiffness = 620f
+                                    )
+                                )
+                            }
+                            launch {
+                                depthAnim.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = tween(durationMillis = 240)
+                                )
+                            }
+                        }
+                    }
                 }
-                launch {
-                    depthAnim.animateTo(
-                        targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.48f,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    )
+                is PressInteraction.Cancel -> {
+                    pressJob?.cancel()
+                    pressJob = launch {
+                        coroutineScope {
+                            launch {
+                                scaleAnim.animateTo(
+                                    1f,
+                                    spring(stiffness = Spring.StiffnessMedium)
+                                )
+                            }
+                            launch {
+                                depthAnim.animateTo(0f, tween(durationMillis = 150))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -289,8 +417,10 @@ fun PixelCard(
         label = "card_border"
     )
 
+    val blurTapEffect = LocalBlurTapEffect.current
     Box(
         modifier = modifier
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect)
             .graphicsLayer {
                 scaleX = scaleVal
                 scaleY = scaleVal
@@ -359,8 +489,10 @@ fun PixelButton(
         else -> colors.border
     }
 
+    val blurTapEffect = LocalBlurTapEffect.current
     Box(
         modifier = modifier
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect)
             .graphicsLayer {
                 scaleX = recoil.scale
                 scaleY = recoil.scale
@@ -440,8 +572,10 @@ fun PixelIconButton(
         colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
         else -> colors.border
     }
+    val blurTapEffect = LocalBlurTapEffect.current
     Box(
         modifier = modifier
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect)
             .graphicsLayer {
                 scaleX = recoil.scale
                 scaleY = recoil.scale
@@ -497,14 +631,17 @@ fun PixelActionIconButton(
     content: @Composable () -> Unit
 ) {
     val recoil = rememberPixelRecoilState(enabled = enabled, pressedScale = pressedScale)
+    val blurTapEffect = LocalBlurTapEffect.current
     IconButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = recoil.interactionSource,
-        modifier = modifier.graphicsLayer {
-            scaleX = recoil.scale
-            scaleY = recoil.scale
-        },
+        modifier = modifier
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect, cornerRadius = 24.dp)
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            },
         content = content
     )
 }
@@ -749,9 +886,11 @@ fun OfflineModeTogglePill(
     val dotColor by animateColorAsState(targetDot, tween(180), label = "offline_dot")
     val borderColor by animateColorAsState(targetBorder, tween(180), label = "offline_border")
 
+    val blurTapEffect = LocalBlurTapEffect.current
     Row(
         modifier = modifier
             .testTag("offline_mode_toggle")
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect, cornerRadius = 20.dp)
             .graphicsLayer {
                 scaleX = recoil.scale
                 scaleY = recoil.scale
@@ -909,84 +1048,450 @@ fun TrackRowCard(
                 )
             }
 
-            Box {
-                PixelActionIconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.testTag("track_menu_${track.id}")
+            PixelActionIconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.testTag("track_menu_${track.id}")
+            ) {
+                PixelIcon(
+                    type = PixelIconType.MORE_VERT,
+                    contentDescription = stringResource(R.string.track_options_title),
+                    tint = colors.ink,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+
+    if (menuExpanded) {
+        TrackOptionsPixelBottomSheet(
+            track = track,
+            isCurrentTrack = isCurrentTrack,
+            isPlaying = isPlaying,
+            onDismiss = { menuExpanded = false },
+            onPlayClick = {
+                menuExpanded = false
+                onPlayClick()
+            },
+            onToggleFavorite = {
+                menuExpanded = false
+                onToggleFavorite()
+            },
+            onAddToPlaylist = {
+                menuExpanded = false
+                onAddToPlaylist()
+            },
+            onToggleOffline = {
+                menuExpanded = false
+                onToggleOffline()
+            },
+            onDeleteTrack = onDeleteTrack?.let { deleteAction ->
+                {
+                    menuExpanded = false
+                    deleteAction()
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrackOptionsPixelBottomSheet(
+    track: TrackEntity,
+    isCurrentTrack: Boolean,
+    isPlaying: Boolean,
+    onDismiss: () -> Unit,
+    onPlayClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onToggleOffline: () -> Unit,
+    onDeleteTrack: (() -> Unit)? = null
+) {
+    val colors = PixelTheme.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    val sheetBg = if (colors.isPureDark) PureBlack else colors.creamSurface
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        dragHandle = null,
+        scrimColor = Color.Black.copy(alpha = 0.62f),
+        contentWindowInsets = { WindowInsets(0) }
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .testTag("track_options_sheet_${track.id}")
+                    .clip(sheetShape)
+                    .background(sheetBg)
+                    .border(3.dp, colors.border, sheetShape)
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                // Chunky 8-bit drag bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PixelIcon(
-                        type = PixelIconType.MORE_VERT,
-                        contentDescription = stringResource(R.string.add_to_playlist),
-                        tint = colors.ink,
-                        modifier = Modifier.size(20.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(width = 10.dp, height = 6.dp)
+                            .background(if (colors.isPureDark) PureWhite else colors.cyan)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 44.dp, height = 6.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.border)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 10.dp, height = 6.dp)
+                            .background(if (colors.isPureDark) PureWhite else colors.coral)
                     )
                 }
 
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    containerColor = colors.surfaceCard
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Title header with pixel close button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.add_to_playlist), color = colors.ink) },
-                        leadingIcon = {
-                            PixelIcon(
-                                type = PixelIconType.PLAYLIST_ADD,
-                                contentDescription = null,
-                                tint = colors.cyan,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onAddToPlaylist()
-                        }
-                    )
-                    if (track.sourceType == TrackSourceType.IMPORTED) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (track.isOfflineAvailable) {
-                                        stringResource(R.string.remove_offline)
-                                    } else {
-                                        stringResource(R.string.save_offline)
-                                    },
-                                    color = colors.ink
-                                )
-                            },
-                            leadingIcon = {
-                                PixelIcon(
-                                    type = if (track.isOfflineAvailable) PixelIconType.CLOUD_DONE else PixelIconType.CLOUD_DOWNLOAD,
-                                    contentDescription = null,
-                                    tint = colors.mint,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onToggleOffline()
-                            }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(if (colors.isPureDark) PureWhite else colors.cyan)
                         )
-                        if (onDeleteTrack != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.delete_track), color = colors.coral) },
-                                leadingIcon = {
-                                    PixelIcon(
-                                        type = PixelIconType.DELETE,
-                                        contentDescription = null,
-                                        tint = colors.coral,
-                                        modifier = Modifier.size(20.dp)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.track_options_title),
+                            fontFamily = SilkscreenFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = colors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    PixelIconButton(
+                        icon = PixelIconType.CLEAR,
+                        contentDescription = stringResource(R.string.btn_close),
+                        onClick = onDismiss,
+                        containerColor = colors.surfaceCard,
+                        iconTint = colors.ink,
+                        size = 48.dp,
+                        modifier = Modifier.testTag("track_sheet_close_top")
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Large Track Info Preview Card
+                PixelCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = when {
+                        colors.isPureDark -> PureBlack
+                        isCurrentTrack -> colors.cyanLight
+                        else -> colors.surfaceCard
+                    },
+                    borderColor = if (isCurrentTrack) colors.cyan else colors.border,
+                    borderWidth = 2.5.dp,
+                    shadowOffset = 4.dp,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PixelArtwork(
+                            track = track,
+                            size = 72.dp,
+                            isPlaying = isCurrentTrack && isPlaying
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = track.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.ink,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = track.artist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.mutedText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                PixelBadge(
+                                    text = formatDurationMs(track.durationMs),
+                                    containerColor = if (colors.isPureDark) PureWhite else colors.surfaceTint,
+                                    contentColor = if (colors.isPureDark) PureBlack else colors.ink
+                                )
+                                PixelBadge(
+                                    text = if (track.sourceType == TrackSourceType.BUNDLED) {
+                                        stringResource(R.string.badge_bundled)
+                                    } else {
+                                        stringResource(R.string.badge_local_uri)
+                                    },
+                                    containerColor = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                                    contentColor = when {
+                                        colors.isPureDark -> PureBlack
+                                        colors.isDark -> colors.yellow
+                                        else -> PixelInk
+                                    }
+                                )
+                                if (track.isOfflineAvailable) {
+                                    PixelBadge(
+                                        text = stringResource(R.string.badge_offline_ready),
+                                        containerColor = if (colors.isPureDark) PureWhite else colors.mintLight,
+                                        contentColor = when {
+                                            colors.isPureDark -> PureBlack
+                                            colors.isDark -> colors.mint
+                                            else -> PixelInk
+                                        }
                                     )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onDeleteTrack()
                                 }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Spacious Pixel Action List (scrollable on compact heights)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PixelSheetActionItem(
+                        icon = PixelIconType.PLAY,
+                        title = stringResource(R.string.play_now),
+                        subtitle = stringResource(R.string.play_now_desc),
+                        accentBg = if (colors.isPureDark) PureWhite else colors.cyanLight,
+                        accentFg = if (colors.isPureDark) PureBlack else colors.cyan,
+                        onClick = onPlayClick,
+                        testTag = "sheet_action_play"
+                    )
+
+                    PixelSheetActionItem(
+                        icon = if (track.isFavorite) PixelIconType.HEART_FILLED else PixelIconType.HEART_OUTLINE,
+                        title = stringResource(
+                            if (track.isFavorite) R.string.remove_favorite else R.string.add_favorite
+                        ),
+                        subtitle = stringResource(R.string.cd_favorite),
+                        accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
+                        accentFg = if (colors.isPureDark) PureBlack else colors.coral,
+                        onClick = onToggleFavorite,
+                        testTag = "sheet_action_favorite"
+                    )
+
+                    PixelSheetActionItem(
+                        icon = PixelIconType.PLAYLIST_ADD,
+                        title = stringResource(R.string.add_to_playlist),
+                        subtitle = stringResource(R.string.add_to_playlist_desc),
+                        accentBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                        accentFg = when {
+                            colors.isPureDark -> PureBlack
+                            colors.isDark -> colors.yellow
+                            else -> PixelInk
+                        },
+                        onClick = onAddToPlaylist,
+                        testTag = "sheet_action_playlist"
+                    )
+
+                    if (track.sourceType == TrackSourceType.IMPORTED) {
+                        PixelSheetActionItem(
+                            icon = if (track.isOfflineAvailable) {
+                                PixelIconType.CLOUD_DONE
+                            } else {
+                                PixelIconType.CLOUD_DOWNLOAD
+                            },
+                            title = stringResource(
+                                if (track.isOfflineAvailable) R.string.remove_offline else R.string.save_offline
+                            ),
+                            subtitle = stringResource(
+                                if (track.isOfflineAvailable) R.string.remove_offline_desc else R.string.save_offline_desc
+                            ),
+                            accentBg = if (colors.isPureDark) PureWhite else colors.mintLight,
+                            accentFg = if (colors.isPureDark) PureBlack else colors.mint,
+                            onClick = onToggleOffline,
+                            testTag = "sheet_action_offline"
+                        )
+
+                        if (onDeleteTrack != null) {
+                            PixelSheetActionItem(
+                                icon = PixelIconType.DELETE,
+                                title = stringResource(R.string.delete_track),
+                                subtitle = stringResource(R.string.delete_track_desc),
+                                accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
+                                accentFg = if (colors.isPureDark) PureBlack else colors.coral,
+                                isDestructive = true,
+                                onClick = onDeleteTrack,
+                                testTag = "sheet_action_delete"
                             )
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                PixelButton(
+                    text = stringResource(R.string.btn_close),
+                    onClick = onDismiss,
+                    containerColor = colors.surfaceCard,
+                    contentColor = colors.ink,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("track_sheet_close_bottom")
+                )
+
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                Spacer(modifier = Modifier.height(6.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun PixelSheetActionItem(
+    icon: PixelIconType,
+    title: String,
+    subtitle: String,
+    accentBg: Color,
+    accentFg: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    isDestructive: Boolean = false
+) {
+    val colors = PixelTheme.colors
+    val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.965f)
+    val shadowOffset = 3.dp
+    val pressOffset = shadowOffset * recoil.pressDepth
+    val shape = RoundedCornerShape(14.dp)
+    val blurTapEffect = LocalBlurTapEffect.current
+
+    val cardBg = when {
+        colors.isPureDark -> PureBlack
+        isDestructive -> colors.coralLight
+        else -> colors.surfaceCard
+    }
+    val cardBorder = when {
+        colors.isPureDark -> PureWhite
+        isDestructive -> colors.coral
+        else -> colors.border
+    }
+    val titleColor = when {
+        colors.isPureDark -> PureWhite
+        isDestructive -> colors.coral
+        else -> colors.ink
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+            .pixelTapGlow(recoil.pressDepth, blurTapEffect, cornerRadius = 14.dp)
+            .graphicsLayer {
+                scaleX = recoil.scale
+                scaleY = recoil.scale
+            }
+            .padding(end = shadowOffset, bottom = shadowOffset)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = shadowOffset, y = shadowOffset)
+                .clip(shape)
+                .background(colors.shadow)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(x = pressOffset, y = pressOffset)
+                .minimumInteractiveComponentSize()
+                .clip(shape)
+                .background(cardBg)
+                .border(2.dp, cardBorder, shape)
+                .clickable(
+                    interactionSource = recoil.interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = onClick
+                )
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentBg)
+                    .border(
+                        width = 2.dp,
+                        color = if (colors.isPureDark) PureWhite else colors.border,
+                        shape = RoundedCornerShape(10.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                PixelIcon(
+                    type = icon,
+                    contentDescription = null,
+                    tint = accentFg,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(if (colors.isPureDark) PureWhite else accentFg)
+            )
         }
     }
 }

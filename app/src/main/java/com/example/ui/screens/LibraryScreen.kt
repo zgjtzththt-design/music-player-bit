@@ -65,6 +65,8 @@ import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
 import com.example.ui.components.PixelIconType
 import com.example.ui.components.TrackRowCard
+import com.example.ui.components.LocalBlurTapEffect
+import com.example.ui.components.pixelTapGlow
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.theme.PixelInk
 import com.example.ui.theme.PixelTheme
@@ -358,9 +360,11 @@ private fun FilterChipPixel(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "chip_pop"
     )
+    val blurTap = LocalBlurTapEffect.current
     Box(
         modifier = Modifier
             .testTag(tag)
+            .pixelTapGlow(recoil.pressDepth, blurTap, cornerRadius = 8.dp)
             .graphicsLayer {
                 scaleX = recoil.scale * selectedPop
                 scaleY = recoil.scale * selectedPop

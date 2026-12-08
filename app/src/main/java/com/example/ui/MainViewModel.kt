@@ -28,6 +28,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class OnboardingStatus {
+    LOADING,
+    REQUIRED,
+    COMPLETED
+}
+
 data class UiMessageEvent(
     @StringRes val resId: Int,
     val formatArg: String? = null,
@@ -48,6 +54,8 @@ data class MainUiState(
     val autoSaveOffline: Boolean = true,
     val autoSyncFolders: Boolean = true,
     val watchedFolders: List<WatchedFolder> = emptyList(),
+    val blurTapEffect: Boolean = true,
+    val onboardingStatus: OnboardingStatus = OnboardingStatus.LOADING,
     val offlineUsedBytes: Long = 0L,
     val searchQuery: String = "",
     val libraryFilter: LibraryFilter = LibraryFilter.ALL,
@@ -82,7 +90,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val offlineOnly: Boolean,
         val autoSave: Boolean,
         val autoSyncFolders: Boolean,
-        val watchedFolders: List<WatchedFolder>
+        val watchedFolders: List<WatchedFolder>,
+        val blurTapEffect: Boolean,
+        val onboardingCompleted: Boolean
     )
 
     private val prefsBundleFlow = combine(
@@ -90,11 +100,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.themeModeFlow,
         prefs.offlineModeOnlyFlow,
         prefs.autoSaveOfflineFlow,
-        combine(prefs.autoSyncFoldersFlow, prefs.watchedFoldersFlow) { autoSync, folders ->
-            autoSync to folders
+        combine(
+            prefs.autoSyncFoldersFlow,
+            prefs.watchedFoldersFlow,
+            prefs.blurTapEffectFlow,
+            prefs.onboardingCompletedFlow
+        ) { autoSync, folders, blurEffect, onboardingDone ->
+            listOf(autoSync, folders, blurEffect, onboardingDone)
         }
-    ) { lang, themeMode, offlineOnly, autoSave, (autoSync, folders) ->
-        PrefsBundle(lang, themeMode, offlineOnly, autoSave, autoSync, folders)
+    ) { lang, themeMode, offlineOnly, autoSave, extras ->
+        @Suppress("UNCHECKED_CAST")
+        PrefsBundle(
+            language = lang,
+            themeMode = themeMode,
+            offlineOnly = offlineOnly,
+            autoSave = autoSave,
+            autoSyncFolders = extras[0] as Boolean,
+            watchedFolders = extras[1] as List<WatchedFolder>,
+            blurTapEffect = extras[2] as Boolean,
+            onboardingCompleted = extras[3] as Boolean
+        )
     }
 
     private data class FilterBundle(
@@ -162,6 +187,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             autoSaveOffline = prefsBundle.autoSave,
             autoSyncFolders = prefsBundle.autoSyncFolders,
             watchedFolders = prefsBundle.watchedFolders,
+            blurTapEffect = prefsBundle.blurTapEffect,
+            onboardingStatus = if (prefsBundle.onboardingCompleted) {
+                OnboardingStatus.COMPLETED
+            } else {
+                OnboardingStatus.REQUIRED
+            },
             offlineUsedBytes = filterBundle.offlineBytes,
             searchQuery = filterBundle.query,
             libraryFilter = filterBundle.filter,
@@ -217,6 +248,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (playable.isNotEmpty()) {
             viewModelScope.launch { prefs.setShuffleEnabled(shuffle) }
             playbackManager.playTracks(playable, startIndex = 0, shuffle = shuffle)
+        }
+    }
+
+    fun playAllShuffled() {
+        val playable = uiState.value.visibleTracks
+        if (playable.isNotEmpty()) {
+            viewModelScope.launch { prefs.setShuffleEnabled(true) }
+            playbackManager.playTracks(playable, startIndex = 0, shuffle = true)
         }
     }
 
@@ -299,6 +338,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch {
             prefs.setLanguage(language)
+        }
+    }
+
+    fun setBlurTapEffect(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setBlurTapEffect(enabled)
+        }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            prefs.setOnboardingCompleted(true)
         }
     }
 

@@ -31,6 +31,20 @@
     <string name="section_recent_tracks">Your Tracks</string>
     <string name="section_quick_playlists">Quick Playlists</string>
     <string name="tracks_count_format">%1$d tracks</string>
+    <string name="stat_total_tracks">Tracks</string>
+    <string name="stat_favorites">Favorites</string>
+    <string name="stat_offline">Offline</string>
+    <string name="see_all_btn">Open</string>
+    <string name="pixel_widget_title">8-Bit Live Stage</string>
+    <string name="pixel_widget_scene_dj">DJ Cat</string>
+    <string name="pixel_widget_scene_tape">Retro Tape</string>
+    <string name="pixel_widget_scene_city">Synth City</string>
+    <string name="pixel_widget_playing">LIVE BEAT</string>
+    <string name="pixel_widget_idle">STANDBY</string>
+    <string name="pixel_widget_tap_hint">Tap stage to sparkle</string>
+    <string name="pixel_widget_ready_prompt">Pick a track to start the beat</string>
+    <string name="cd_pixel_widget_stage">Animated pixel art stage</string>
+    <string name="cd_switch_scene">Switch pixel art scene</string>
 
     <!-- Library -->
     <string name="search_tracks_hint">Search songs or artists…</string>
@@ -113,6 +127,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_pure_dark">Original Dark</string>
     <string name="cd_toggle_theme">Switch light or dark theme</string>
+    <string name="blur_tap_effect_title">Translucent Tap Blur</string>
+    <string name="blur_tap_effect_desc">Show a soft transparent blur aura when tapping buttons</string>
 
     <!-- Auto Local Folder Sync -->
     <string name="auto_sync_section">Auto-Add Local Songs</string>
@@ -143,4 +159,71 @@
     <string name="scanning_device_audio">Scanning device…</string>
     <string name="device_scan_found_format">Added %1$d audio file(s) from device</string>
     <string name="device_scan_none_msg">No new audio files found on device</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_step_format">%1$d / 3</string>
+    <string name="onboarding_skip_btn">Skip</string>
+    <string name="onboarding_welcome_subtitle">Your 8-bit pocket music deck is ready to spin</string>
+    <string name="onboarding_tap_sparkle_hint">Tap the stage for pixel sparkles</string>
+    <string name="onboarding_next_btn">Continue</string>
+    <string name="onboarding_lang_title">Choose Your Language</string>
+    <string name="onboarding_lang_subtitle">Interface labels &amp; layout direction update instantly</string>
+    <string name="onboarding_lang_rtl_tag">RTL • Right to Left</string>
+    <string name="onboarding_lang_ltr_tag">LTR • Left to Right</string>
+    <string name="onboarding_theme_title">Pick Your Visual Mood</string>
+    <string name="onboarding_theme_subtitle">Light, Dark, Original Black &amp; White, or System</string>
+    <string name="onboarding_theme_preview_label">LIVE DECK PREVIEW</string>
+    <string name="onboarding_theme_light_desc">Crisp daylight sky</string>
+    <string name="onboarding_theme_dark_desc">Midnight neon studio</string>
+    <string name="onboarding_theme_pure_dark_desc">Strict #000 &amp; #FFF</string>
+    <string name="onboarding_theme_system_desc">Follows device mode</string>
+    <string name="onboarding_finish_btn">Start Listening</string>
+    <string name="cd_onboarding_back">Previous step</string>
+    <string name="onboarding_slide_hint">Slide across to continue</string>
+    <string name="onboarding_slide_finish_hint">Slide to enter PixelBeat</string>
+    <string name="onboarding_slide_knob_next">SLIDE</string>
+    <string name="onboarding_slide_knob_go">GO!</string>
+
+    <!-- Track Options Bottom Sheet -->
+    <string name="track_options_title">TRACK OPTIONS</string>
+    <string name="play_now">Play Now</string>
+    <string name="play_now_desc">Start playing this track immediately</string>
+    <string name="add_favorite">Add to Favorites</string>
+    <string name="remove_favorite">Remove from Favorites</string>
+    <string name="add_to_playlist_desc">Save into one of your custom playlists</string>
+    <string name="save_offline_desc">Cache locally for offline playback</string>
+    <string name="remove_offline_desc">Free up local offline cache space</string>
+    <string name="delete_track_desc">Remove this track from your library</string>
+    <string name="btn_close">Close</string>
+
+    <!-- Settings Categories & Detail Pages -->
+    <string name="settings_subtitle">Tap any option to open and customize</string>
+    <string name="cd_settings_back">Back to settings</string>
+    <string name="settings_blur_badge_on">Blur On</string>
+    <string name="settings_blur_badge_off">Blur Off</string>
+    <string name="settings_folders_count_format">%1$d linked folder(s)</string>
+    <string name="settings_notif_required_badge">Tap to allow</string>
+    <string name="settings_blur_preview_hint">Tap this button to preview the transparent blur aura</string>
+    <string name="settings_blur_test_btn">Test Tap Aura</string>
+
+    <!-- About App -->
+    <string name="about_app_title">About App</string>
+    <string name="about_app_subtitle">Version 1.0 • Crafted by xhyper</string>
+    <string name="about_badge_short">v1.0 • xhyper</string>
+    <string name="about_version_label">VERSION</string>
+    <string name="about_version_value">1.0</string>
+    <string name="about_release_tag">OFFICIAL RELEASE</string>
+    <string name="about_creator_label">CREATED BY</string>
+    <string name="about_creator_name">xhyper</string>
+    <string name="about_creator_tagline">Crafted with 8-bit rhythm &amp; pixel precision</string>
+    <string name="about_tap_stage_hint">Tap cartridge to pulse</string>
+    <string name="about_spec_engine_label">AUDIO</string>
+    <string name="about_spec_engine_val">8-Bit &amp; Hi-Fi</string>
+    <string name="about_spec_offline_label">VAULT</string>
+    <string name="about_spec_offline_val">Offline Ready</string>
+    <string name="about_spec_themes_label">THEMES</string>
+    <string name="about_spec_themes_val">4 Studio Modes</string>
+    <string name="about_spec_lang_label">LANGUAGES</string>
+    <string name="about_spec_lang_val">RTL &amp; LTR</string>
+    <string name="about_footer_stamp">PIXELBEAT • v1.0 • BY xhyper</string>
 </resources>

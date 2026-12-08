@@ -116,6 +116,7 @@ import com.example.data.model.AppLanguage
 import com.example.data.model.AppThemeMode
 import com.example.ui.components.pureMonochromeColorFilter
 import com.example.ui.MainViewModel
+import com.example.ui.OnboardingStatus
 import com.example.ui.components.AddToPlaylistDialog
 import com.example.ui.components.CreateOrEditPlaylistDialog
 import com.example.ui.components.DockNavItem
@@ -127,18 +128,24 @@ import com.example.ui.components.PixelEqualizerBars
 import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconType
 import com.example.ui.components.PixelVolumeSideBar
+import com.example.ui.components.LocalBlurTapEffect
 import com.example.ui.components.pixelAtmosphericBackground
+import com.example.ui.components.pixelTapGlow
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.navigation.HomeRoute
 import com.example.ui.navigation.LibraryRoute
 import com.example.ui.navigation.PlaylistDetailRoute
 import com.example.ui.navigation.PlaylistsRoute
+import com.example.ui.navigation.SettingsDetailRoute
 import com.example.ui.navigation.SettingsRoute
+import com.example.ui.navigation.SettingsSection
 import com.example.ui.screens.FullPlayerScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PlaylistDetailScreen
 import com.example.ui.screens.PlaylistsScreen
+import com.example.ui.screens.SettingsDetailScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.PixelBeatTheme
 import com.example.ui.theme.PixelTheme
@@ -241,6 +248,7 @@ private fun routeOrder(destination: NavDestination?): Int = when {
     destination?.hasRoute<PlaylistsRoute>() == true -> 2
     destination?.hasRoute<PlaylistDetailRoute>() == true -> 3
     destination?.hasRoute<SettingsRoute>() == true -> 4
+    destination?.hasRoute<SettingsDetailRoute>() == true -> 5
     else -> 0
 }
 
@@ -269,6 +277,7 @@ fun PixelBeatRootApp(
         localizedContext,
         localizedConfig,
         layoutDir,
+        state.blurTapEffect,
         activityResultRegistryOwner,
         onBackPressedDispatcherOwner
     ) {
@@ -276,6 +285,7 @@ fun PixelBeatRootApp(
             add(LocalContext provides localizedContext)
             add(LocalConfiguration provides localizedConfig)
             add(LocalLayoutDirection provides layoutDir)
+            add(LocalBlurTapEffect provides state.blurTapEffect)
             if (activityResultRegistryOwner != null) {
                 add(LocalActivityResultRegistryOwner provides activityResultRegistryOwner)
             }
@@ -386,7 +396,8 @@ fun PixelBeatRootApp(
             }
         }
 
-        LaunchedEffect(Unit) {
+        LaunchedEffect(state.onboardingStatus) {
+            if (state.onboardingStatus != OnboardingStatus.COMPLETED) return@LaunchedEffect
             val granted = ContextCompat.checkSelfPermission(
                 baseContext,
                 audioPermission
@@ -462,6 +473,39 @@ fun PixelBeatRootApp(
             }
         }
 
+        AnimatedContent(
+            targetState = state.onboardingStatus,
+            transitionSpec = {
+                (fadeIn(tween(340)) + scaleIn(
+                    initialScale = 0.97f,
+                    animationSpec = tween(340, easing = FastOutSlowInEasing)
+                )).togetherWith(
+                    fadeOut(tween(240)) + scaleOut(
+                        targetScale = 1.02f,
+                        animationSpec = tween(240)
+                    )
+                )
+            },
+            label = "root_onboarding_gate"
+        ) { onboardingStatus ->
+            when (onboardingStatus) {
+                OnboardingStatus.LOADING -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pixelAtmosphericBackground()
+                    )
+                }
+                OnboardingStatus.REQUIRED -> {
+                    OnboardingScreen(
+                        selectedLanguage = state.language,
+                        selectedThemeMode = state.themeMode,
+                        onSelectLanguage = { viewModel.setLanguage(it) },
+                        onSelectThemeMode = { viewModel.setThemeMode(it) },
+                        onComplete = { viewModel.completeOnboarding() }
+                    )
+                }
+                OnboardingStatus.COMPLETED -> {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -485,7 +529,8 @@ fun PixelBeatRootApp(
                                 is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
                                 is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true ||
                                     currentDestination?.hasRoute<PlaylistDetailRoute>() == true
-                                is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
+                                is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true ||
+                                    currentDestination?.hasRoute<SettingsDetailRoute>() == true
                                 else -> false
                             }
                             NavigationRailItem(
@@ -564,7 +609,8 @@ fun PixelBeatRootApp(
                                     is LibraryRoute -> currentDestination?.hasRoute<LibraryRoute>() == true
                                     is PlaylistsRoute -> currentDestination?.hasRoute<PlaylistsRoute>() == true ||
                                         currentDestination?.hasRoute<PlaylistDetailRoute>() == true
-                                    is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true
+                                    is SettingsRoute -> currentDestination?.hasRoute<SettingsRoute>() == true ||
+                                        currentDestination?.hasRoute<SettingsDetailRoute>() == true
                                     else -> false
                                 }
                                 DockNavItem(
@@ -653,11 +699,24 @@ fun PixelBeatRootApp(
                                             viewModel.playTrackFromList(first, state.visibleTracks)
                                         }
                                     },
+                                    onShufflePlay = {
+                                        viewModel.playAllShuffled()
+                                    },
+                                    onTogglePlayPause = {
+                                        viewModel.togglePlayPause()
+                                    },
                                     onImportAudio = {
                                         audioPickerLauncher.launch(arrayOf("audio/*"))
                                     },
                                     onOpenPlaylist = { playlistId ->
                                         navController.navigate(PlaylistDetailRoute(playlistId))
+                                    },
+                                    onOpenLibraryFilter = { filter ->
+                                        viewModel.updateLibraryFilter(filter)
+                                        navigateTop(LibraryRoute)
+                                    },
+                                    onOpenPlaylistsTab = {
+                                        navigateTop(PlaylistsRoute)
                                     },
                                     onToggleFavorite = { viewModel.toggleFavorite(it) },
                                     onToggleOffline = { viewModel.toggleTrackOffline(it) },
@@ -748,6 +807,19 @@ fun PixelBeatRootApp(
                                 SettingsScreen(
                                     state = state,
                                     hasAudioPermission = hasAudioPermission,
+                                    onOpenSection = { section ->
+                                        navController.navigate(SettingsDetailRoute(section.name))
+                                    }
+                                )
+                            }
+
+                            composable<SettingsDetailRoute> { entry ->
+                                val route = entry.toRoute<SettingsDetailRoute>()
+                                SettingsDetailScreen(
+                                    section = SettingsSection.fromKey(route.sectionKey),
+                                    state = state,
+                                    hasAudioPermission = hasAudioPermission,
+                                    onBack = { navController.popBackStack() },
                                     onRequestAudioPermission = {
                                         audioPermissionLauncher.launch(audioPermission)
                                     },
@@ -759,6 +831,7 @@ fun PixelBeatRootApp(
                                     onToggleOfflineMode = { viewModel.toggleOfflineMode() },
                                     onToggleAutoSaveOffline = { viewModel.setAutoSaveOffline(it) },
                                     onToggleAutoSyncFolders = { viewModel.setAutoSyncFolders(it) },
+                                    onToggleBlurTapEffect = { viewModel.setBlurTapEffect(it) },
                                     onLinkFolder = { folderPickerLauncher.launch(null) },
                                     onSyncFoldersNow = { viewModel.syncWatchedFolders(silent = false) },
                                     onRemoveFolder = { viewModel.removeWatchedFolder(it) },
@@ -825,6 +898,9 @@ fun PixelBeatRootApp(
                 },
                 onDismiss = { volumeOverlayVisible = false }
             )
+        }
+                }
+            }
         }
 
         if (showCreatePlaylistDialog || editingPlaylist != null) {
@@ -1000,9 +1076,11 @@ private fun PixelTopHeader(
                         isDarkTheme -> colors.yellow
                         else -> colors.ink
                     }
+                    val blurTap = LocalBlurTapEffect.current
                     Box(
                         modifier = Modifier
                             .testTag("quick_theme_toggle")
+                            .pixelTapGlow(themeRecoil.pressDepth, blurTap, cornerRadius = 12.dp)
                             .graphicsLayer {
                                 scaleX = themeRecoil.scale
                                 scaleY = themeRecoil.scale

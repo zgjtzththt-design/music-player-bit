@@ -31,6 +31,20 @@
     <string name="section_recent_tracks">Tus Pistas</string>
     <string name="section_quick_playlists">Listas Rápidas</string>
     <string name="tracks_count_format">%1$d pistas</string>
+    <string name="stat_total_tracks">Pistas</string>
+    <string name="stat_favorites">Favoritas</string>
+    <string name="stat_offline">Offline</string>
+    <string name="see_all_btn">Ver todo</string>
+    <string name="pixel_widget_title">Escenario Pixel 8-Bit</string>
+    <string name="pixel_widget_scene_dj">Gato DJ</string>
+    <string name="pixel_widget_scene_tape">Cinta Retro</string>
+    <string name="pixel_widget_scene_city">Ciudad Synth</string>
+    <string name="pixel_widget_playing">EN VIVO</string>
+    <string name="pixel_widget_idle">EN ESPERA</string>
+    <string name="pixel_widget_tap_hint">Toca para brillar</string>
+    <string name="pixel_widget_ready_prompt">Elige una pista para empezar</string>
+    <string name="cd_pixel_widget_stage">Escenario pixel art animado</string>
+    <string name="cd_switch_scene">Cambiar escena pixel</string>
 
     <!-- Library -->
     <string name="search_tracks_hint">Buscar canciones o artistas…</string>
@@ -113,6 +127,8 @@
     <string name="theme_dark">Oscuro</string>
     <string name="theme_pure_dark">Oscuro Puro</string>
     <string name="cd_toggle_theme">Cambiar tema claro u oscuro</string>
+    <string name="blur_tap_effect_title">Desenfoque transparente al tocar</string>
+    <string name="blur_tap_effect_desc">Muestra un halo difuminado transparente al pulsar los botones</string>
 
     <!-- Auto Local Folder Sync -->
     <string name="auto_sync_section">Añadir música local automáticamente</string>
@@ -143,4 +159,71 @@
     <string name="scanning_device_audio">Escaneando dispositivo…</string>
     <string name="device_scan_found_format">Se añadieron %1$d pista(s) del dispositivo</string>
     <string name="device_scan_none_msg">No se encontraron nuevas pistas en el dispositivo</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_step_format">%1$d / 3</string>
+    <string name="onboarding_skip_btn">Saltar</string>
+    <string name="onboarding_welcome_subtitle">Tu consola musical 8-bit está lista para sonar</string>
+    <string name="onboarding_tap_sparkle_hint">Toca para lanzar chispas pixel</string>
+    <string name="onboarding_next_btn">Continuar</string>
+    <string name="onboarding_lang_title">Elige tu idioma</string>
+    <string name="onboarding_lang_subtitle">El texto y la dirección cambian al instante</string>
+    <string name="onboarding_lang_rtl_tag">RTL • Derecha a izquierda</string>
+    <string name="onboarding_lang_ltr_tag">LTR • Izquierda a derecha</string>
+    <string name="onboarding_theme_title">Elige el estilo visual</string>
+    <string name="onboarding_theme_subtitle">Claro, Oscuro, Blanco y Negro Puro o Sistema</string>
+    <string name="onboarding_theme_preview_label">VISTA PREVIA EN VIVO</string>
+    <string name="onboarding_theme_light_desc">Cielo claro de día</string>
+    <string name="onboarding_theme_dark_desc">Estudio nocturno</string>
+    <string name="onboarding_theme_pure_dark_desc">Solo #000 y #FFF</string>
+    <string name="onboarding_theme_system_desc">Según tu dispositivo</string>
+    <string name="onboarding_finish_btn">Empezar a escuchar</string>
+    <string name="cd_onboarding_back">Paso anterior</string>
+    <string name="onboarding_slide_hint">Desliza para continuar</string>
+    <string name="onboarding_slide_finish_hint">Desliza para entrar</string>
+    <string name="onboarding_slide_knob_next">DESLIZA</string>
+    <string name="onboarding_slide_knob_go">¡YA!</string>
+
+    <!-- Track Options Bottom Sheet -->
+    <string name="track_options_title">OPCIONES DE PISTA</string>
+    <string name="play_now">Reproducir ahora</string>
+    <string name="play_now_desc">Reproducir esta pista al instante</string>
+    <string name="add_favorite">Añadir a favoritas</string>
+    <string name="remove_favorite">Quitar de favoritas</string>
+    <string name="add_to_playlist_desc">Guárdala en una lista personalizada</string>
+    <string name="save_offline_desc">Guardar copia local sin conexión</string>
+    <string name="remove_offline_desc">Liberar espacio en caché local</string>
+    <string name="delete_track_desc">Quitar esta pista de la biblioteca</string>
+    <string name="btn_close">Cerrar</string>
+
+    <!-- Settings Categories & Detail Pages -->
+    <string name="settings_subtitle">Toca cualquier opción para abrirla y ajustarla</string>
+    <string name="cd_settings_back">Volver a ajustes</string>
+    <string name="settings_blur_badge_on">Desenfoque activo</string>
+    <string name="settings_blur_badge_off">Desenfoque apagado</string>
+    <string name="settings_folders_count_format">%1$d carpeta(s) vinculada(s)</string>
+    <string name="settings_notif_required_badge">Toca para activar</string>
+    <string name="settings_blur_preview_hint">Toca este botón para probar el aura difuminada</string>
+    <string name="settings_blur_test_btn">Probar aura táctil</string>
+
+    <!-- About App -->
+    <string name="about_app_title">Acerca de la app</string>
+    <string name="about_app_subtitle">Versión 1.0 • Por xhyper</string>
+    <string name="about_badge_short">v1.0 • xhyper</string>
+    <string name="about_version_label">VERSIÓN</string>
+    <string name="about_version_value">1.0</string>
+    <string name="about_release_tag">LANZAMIENTO OFICIAL</string>
+    <string name="about_creator_label">POR</string>
+    <string name="about_creator_name">xhyper</string>
+    <string name="about_creator_tagline">Creado con ritmo 8-bit y precisión píxel</string>
+    <string name="about_tap_stage_hint">Toca el cartucho para pulsar</string>
+    <string name="about_spec_engine_label">AUDIO</string>
+    <string name="about_spec_engine_val">8-Bit y Hi-Fi</string>
+    <string name="about_spec_offline_label">BÓVEDA</string>
+    <string name="about_spec_offline_val">Sin conexión</string>
+    <string name="about_spec_themes_label">TEMAS</string>
+    <string name="about_spec_themes_val">4 modos visuales</string>
+    <string name="about_spec_lang_label">IDIOMAS</string>
+    <string name="about_spec_lang_val">RTL y LTR</string>
+    <string name="about_footer_stamp">PIXELBEAT • v1.0 • POR xhyper</string>
 </resources>

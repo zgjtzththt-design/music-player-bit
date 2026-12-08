@@ -198,6 +198,7 @@ private fun PixelDockTabItem(
     val colors = PixelTheme.colors
     val tabShape = RoundedCornerShape(11.dp)
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.90f)
+    val blurTap = LocalBlurTapEffect.current
     val iconScale by animateFloatAsState(
         targetValue = if (item.selected) 1.15f else 1.0f,
         animationSpec = spring(
@@ -228,6 +229,7 @@ private fun PixelDockTabItem(
     Column(
         modifier = modifier
             .testTag(item.testTag)
+            .pixelTapGlow(recoil.pressDepth, blurTap, cornerRadius = 11.dp)
             .graphicsLayer {
                 scaleX = recoil.scale
                 scaleY = recoil.scale

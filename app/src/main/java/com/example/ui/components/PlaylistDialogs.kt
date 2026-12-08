@@ -121,9 +121,11 @@ fun CreateOrEditPlaylistDialog(
                             animationSpec = tween(180),
                             label = "dlg_icon_bg"
                         )
+                        val blurTap = LocalBlurTapEffect.current
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
+                                .pixelTapGlow(iconRecoil.pressDepth, blurTap, cornerRadius = 8.dp)
                                 .graphicsLayer {
                                     scaleX = iconRecoil.scale * iconPop
                                     scaleY = iconRecoil.scale * iconPop
@@ -173,9 +175,11 @@ fun CreateOrEditPlaylistDialog(
                             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
                             label = "dlg_swatch_pop"
                         )
+                        val blurTap = LocalBlurTapEffect.current
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
+                                .pixelTapGlow(colorRecoil.pressDepth, blurTap, cornerRadius = 8.dp)
                                 .graphicsLayer {
                                     scaleX = colorRecoil.scale * swatchPop
                                     scaleY = colorRecoil.scale * swatchPop
@@ -368,9 +372,11 @@ fun PickSongsForPlaylistDialog(
                         colors.isPureDark -> if (inPlaylist) PureBlack else PureWhite
                         else -> colors.mutedText
                     }
+                    val blurTap = LocalBlurTapEffect.current
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .pixelTapGlow(rowRecoil.pressDepth, blurTap, cornerRadius = 8.dp)
                             .graphicsLayer {
                                 scaleX = rowRecoil.scale
                                 scaleY = rowRecoil.scale

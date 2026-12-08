@@ -30,6 +30,8 @@ class PreferencesManager(private val context: Context) {
         val WATCHED_FOLDERS_JSON = stringPreferencesKey("watched_folders_json")
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
         val REPEAT_MODE = stringPreferencesKey("repeat_mode")
+        val BLUR_TAP_EFFECT = booleanPreferencesKey("blur_tap_effect")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -82,6 +84,14 @@ class PreferencesManager(private val context: Context) {
         runCatching { RepeatModeOption.valueOf(raw) }.getOrDefault(RepeatModeOption.OFF)
     }
 
+    val blurTapEffectFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.BLUR_TAP_EFFECT] ?: true
+    }
+
+    val onboardingCompletedFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
+
     suspend fun setLanguage(language: AppLanguage) {
         context.dataStore.edit { it[Keys.LANGUAGE_CODE] = language.code }
     }
@@ -128,5 +138,13 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setRepeatMode(mode: RepeatModeOption) {
         context.dataStore.edit { it[Keys.REPEAT_MODE] = mode.name }
+    }
+
+    suspend fun setBlurTapEffect(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.BLUR_TAP_EFFECT] = enabled }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 }
