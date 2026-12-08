@@ -1708,6 +1708,12 @@ private fun PixelSlideActionBar(
     var isDragging by remember { mutableStateOf(false) }
     var hasTriggered by remember { mutableStateOf(false) }
 
+    LaunchedEffect(isRtl) {
+        if (!hasTriggered) {
+            dragOffsetAnim.snapTo(0f)
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -1741,156 +1747,179 @@ private fun PixelSlideActionBar(
             val maxTravelPx = with(density) { (maxWidth - knobWidth).toPx().coerceAtLeast(1f) }
             val progress = (dragOffsetAnim.value / maxTravelPx).coerceIn(0f, 1f)
 
-            // Animated chevrons + target slot inside the empty black track
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cell = 3.5.dp.toPx()
-                val knobPx = with(density) { knobWidth.toPx() }
-                val targetLeft = if (isRtl) 0f else size.width - knobPx
-                val targetAccent = if (colors.isPureDark) PureWhite else knobColor
-
-                // Empty dashed landing slot at the end of the black track
-                drawRoundRect(
-                    color = targetAccent.copy(alpha = 0.30f + 0.55f * progress),
-                    topLeft = Offset(targetLeft + 2.dp.toPx(), 2.dp.toPx()),
-                    size = Size(knobPx - 4.dp.toPx(), size.height - 4.dp.toPx()),
-                    cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                    style = Stroke(
-                        width = 2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-                    )
-                )
-
-                // Marching pixel chevrons along the empty track
-                val chevCount = 4
-                val zoneStart = if (isRtl) knobPx * 0.65f else knobPx * 0.95f
-                val zoneEnd = if (isRtl) size.width - knobPx * 0.95f else size.width - knobPx * 0.65f
-                val span = (zoneEnd - zoneStart).coerceAtLeast(cell * 4f)
-                val pulseIndex = ((ambientPhase / (2f * PI.toFloat())) * chevCount * 2f).toInt() % chevCount
-
-                for (i in 0 until chevCount) {
-                    val t = (i + 0.5f) / chevCount
-                    val cx = if (isRtl) zoneEnd - t * span else zoneStart + t * span
-                    val cy = size.height / 2f
-                    val alpha = (1f - progress * 1.4f).coerceIn(0f, 1f) *
-                        if (i == pulseIndex) 0.72f else 0.24f
-                    val dir = if (isRtl) -1f else 1f
-                    val c = targetAccent.copy(alpha = alpha)
-
-                    // Crisp 5-pixel chevron '>' or '<'
-                    drawRect(c, Offset(cx - dir * cell, cy - cell * 2f), Size(cell, cell))
-                    drawRect(c, Offset(cx, cy - cell), Size(cell, cell))
-                    drawRect(c, Offset(cx + dir * cell, cy), Size(cell, cell))
-                    drawRect(c, Offset(cx, cy + cell), Size(cell, cell))
-                    drawRect(c, Offset(cx - dir * cell, cy + cell * 2f), Size(cell, cell))
-                }
-            }
-
-            // Hint label sitting inside empty track space
-            val hintAlpha = (1f - progress * 2.2f).coerceIn(0f, 0.78f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = if (isRtl) 12.dp else knobWidth + 8.dp,
-                        end = if (isRtl) knobWidth + 8.dp else 12.dp
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = hintText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = PureWhite.copy(alpha = hintAlpha),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Physical LTR positioning wrapper for deterministic drag coordinates in both LTR and RTL
+            // Force physical LTR coordinates for the entire track interior so Alignment.CenterStart
+            // and IntOffset(x) never double-mirror in Arabic RTL.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                val physicalKnobX = if (isRtl) {
-                    (maxTravelPx - dragOffsetAnim.value).coerceIn(0f, maxTravelPx)
-                } else {
-                    dragOffsetAnim.value.coerceIn(0f, maxTravelPx)
-                }
-                val knobShape = RoundedCornerShape(10.dp)
-                val knobScale by animateFloatAsState(
-                    targetValue = if (isDragging) 0.96f else 1f,
-                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
-                    label = "slide_knob_scale"
-                )
-                val dragDepth = if (isDragging) (0.55f + 0.45f * progress) else 0f
-
                 Box(
-                    modifier = Modifier
-                        .offset { IntOffset(x = physicalKnobX.roundToInt(), y = 0) }
-                        .width(knobWidth)
-                        .height(knobHeight)
-                        .minimumInteractiveComponentSize()
-                        .pixelTapGlow(dragDepth, blurTap, cornerRadius = 10.dp)
-                        .graphicsLayer {
-                            scaleX = knobScale
-                            scaleY = knobScale
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    // Animated chevrons + target slot inside the empty black track
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cell = 3.5.dp.toPx()
+                        val knobPx = with(density) { knobWidth.toPx() }
+                        val targetLeft = if (isRtl) 0f else size.width - knobPx
+                        val targetAccent = if (colors.isPureDark) PureWhite else knobColor
+
+                        // Empty dashed landing slot at the end of the black track
+                        drawRoundRect(
+                            color = targetAccent.copy(alpha = 0.30f + 0.55f * progress),
+                            topLeft = Offset(targetLeft + 2.dp.toPx(), 2.dp.toPx()),
+                            size = Size(knobPx - 4.dp.toPx(), size.height - 4.dp.toPx()),
+                            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
+                            style = Stroke(
+                                width = 2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                            )
+                        )
+
+                        // Marching pixel chevrons along the empty track
+                        val chevCount = 4
+                        val zoneStart = if (isRtl) knobPx * 0.65f else knobPx * 0.95f
+                        val zoneEnd = if (isRtl) size.width - knobPx * 0.95f else size.width - knobPx * 0.65f
+                        val span = (zoneEnd - zoneStart).coerceAtLeast(cell * 4f)
+                        val pulseIndex = ((ambientPhase / (2f * PI.toFloat())) * chevCount * 2f).toInt() % chevCount
+
+                        for (i in 0 until chevCount) {
+                            val t = (i + 0.5f) / chevCount
+                            val cx = if (isRtl) zoneEnd - t * span else zoneStart + t * span
+                            val cy = size.height / 2f
+                            val alpha = (1f - progress * 1.4f).coerceIn(0f, 1f) *
+                                if (i == pulseIndex) 0.72f else 0.24f
+                            val dir = if (isRtl) -1f else 1f
+                            val c = targetAccent.copy(alpha = alpha)
+
+                            // Crisp 5-pixel chevron '>' or '<'
+                            drawRect(c, Offset(cx - dir * cell, cy - cell * 2f), Size(cell, cell))
+                            drawRect(c, Offset(cx, cy - cell), Size(cell, cell))
+                            drawRect(c, Offset(cx + dir * cell, cy), Size(cell, cell))
+                            drawRect(c, Offset(cx, cy + cell), Size(cell, cell))
+                            drawRect(c, Offset(cx - dir * cell, cy + cell * 2f), Size(cell, cell))
                         }
-                        .clip(knobShape)
-                        .background(knobColor)
-                        .border(2.dp, PureWhite.copy(alpha = 0.88f), knobShape)
-                        .pointerInput(maxTravelPx, isRtl) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (!hasTriggered) {
-                                        scope.launch {
-                                            // Playful nudge showing the user to drag along the black track
-                                            dragOffsetAnim.animateTo(
-                                                targetValue = maxTravelPx * 0.16f,
-                                                animationSpec = tween(120)
-                                            )
-                                            dragOffsetAnim.animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = spring(
-                                                    dampingRatio = 0.55f,
-                                                    stiffness = 460f
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
+                    }
+
+                    // Hint label sitting inside empty track space (using physical left/right under LTR wrapper)
+                    val hintAlpha = (1f - progress * 2.2f).coerceIn(0f, 0.78f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = if (isRtl) 12.dp else knobWidth + 8.dp,
+                                end = if (isRtl) knobWidth + 8.dp else 12.dp
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides originalLayoutDir) {
+                            Text(
+                                text = hintText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = PureWhite.copy(alpha = hintAlpha),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        .pointerInput(maxTravelPx, isRtl) {
-                            detectHorizontalDragGestures(
-                                onDragStart = {
-                                    isDragging = true
-                                },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    if (hasTriggered) return@detectHorizontalDragGestures
-                                    val signedDelta = if (isRtl) -dragAmount else dragAmount
-                                    val next = (dragOffsetAnim.value + signedDelta).coerceIn(0f, maxTravelPx)
-                                    scope.launch {
-                                        dragOffsetAnim.snapTo(next)
-                                    }
-                                    if (next >= maxTravelPx * 0.82f) {
-                                        hasTriggered = true
-                                        isDragging = false
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        scope.launch {
-                                            dragOffsetAnim.animateTo(maxTravelPx, tween(90))
-                                            currentOnTriggered()
+                    }
+
+                    // Draggable Pixel Knob positioned from physical left edge (0..maxTravelPx)
+                    val physicalKnobX = if (isRtl) {
+                        (maxTravelPx - dragOffsetAnim.value).coerceIn(0f, maxTravelPx)
+                    } else {
+                        dragOffsetAnim.value.coerceIn(0f, maxTravelPx)
+                    }
+                    val knobShape = RoundedCornerShape(10.dp)
+                    val knobScale by animateFloatAsState(
+                        targetValue = if (isDragging) 0.96f else 1f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+                        label = "slide_knob_scale"
+                    )
+                    val dragDepth = if (isDragging) (0.55f + 0.45f * progress) else 0f
+
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(x = physicalKnobX.roundToInt(), y = 0) }
+                            .width(knobWidth)
+                            .height(knobHeight)
+                            .minimumInteractiveComponentSize()
+                            .pixelTapGlow(dragDepth, blurTap, cornerRadius = 10.dp)
+                            .graphicsLayer {
+                                scaleX = knobScale
+                                scaleY = knobScale
+                            }
+                            .clip(knobShape)
+                            .background(knobColor)
+                            .border(2.dp, PureWhite.copy(alpha = 0.88f), knobShape)
+                            .pointerInput(maxTravelPx, isRtl) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (!hasTriggered) {
+                                            scope.launch {
+                                                // Playful nudge showing the user to drag along the black track
+                                                dragOffsetAnim.animateTo(
+                                                    targetValue = maxTravelPx * 0.16f,
+                                                    animationSpec = tween(120)
+                                                )
+                                                dragOffsetAnim.animateTo(
+                                                    targetValue = 0f,
+                                                    animationSpec = spring(
+                                                        dampingRatio = 0.55f,
+                                                        stiffness = 460f
+                                                    )
+                                                )
+                                            }
                                         }
                                     }
-                                },
-                                onDragEnd = {
-                                    isDragging = false
-                                    if (!hasTriggered) {
-                                        if (dragOffsetAnim.value >= maxTravelPx * 0.70f) {
+                                )
+                            }
+                            .pointerInput(maxTravelPx, isRtl) {
+                                detectHorizontalDragGestures(
+                                    onDragStart = {
+                                        isDragging = true
+                                    },
+                                    onHorizontalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        if (hasTriggered) return@detectHorizontalDragGestures
+                                        val signedDelta = if (isRtl) -dragAmount else dragAmount
+                                        val next = (dragOffsetAnim.value + signedDelta).coerceIn(0f, maxTravelPx)
+                                        scope.launch {
+                                            dragOffsetAnim.snapTo(next)
+                                        }
+                                        if (next >= maxTravelPx * 0.82f) {
                                             hasTriggered = true
+                                            isDragging = false
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             scope.launch {
-                                                dragOffsetAnim.animateTo(maxTravelPx, tween(100))
+                                                dragOffsetAnim.animateTo(maxTravelPx, tween(90))
                                                 currentOnTriggered()
                                             }
-                                        } else {
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        isDragging = false
+                                        if (!hasTriggered) {
+                                            if (dragOffsetAnim.value >= maxTravelPx * 0.70f) {
+                                                hasTriggered = true
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                scope.launch {
+                                                    dragOffsetAnim.animateTo(maxTravelPx, tween(100))
+                                                    currentOnTriggered()
+                                                }
+                                            } else {
+                                                scope.launch {
+                                                    dragOffsetAnim.animateTo(
+                                                        targetValue = 0f,
+                                                        animationSpec = spring(
+                                                            dampingRatio = 0.60f,
+                                                            stiffness = 480f
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        isDragging = false
+                                        if (!hasTriggered) {
                                             scope.launch {
                                                 dragOffsetAnim.animateTo(
                                                     targetValue = 0f,
@@ -1902,59 +1931,45 @@ private fun PixelSlideActionBar(
                                             }
                                         }
                                     }
-                                },
-                                onDragCancel = {
-                                    isDragging = false
-                                    if (!hasTriggered) {
-                                        scope.launch {
-                                            dragOffsetAnim.animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = spring(
-                                                    dampingRatio = 0.60f,
-                                                    stiffness = 480f
-                                                )
-                                            )
-                                        }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides originalLayoutDir) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                // Pixel Grip Ridges
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    repeat(2) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(2.dp)
+                                                .height(16.dp)
+                                                .background(knobContentColor.copy(alpha = 0.45f))
+                                        )
                                     }
                                 }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides originalLayoutDir) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            // 3 Pixel Grip Ridges
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                repeat(2) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(2.dp)
-                                            .height(16.dp)
-                                            .background(knobContentColor.copy(alpha = 0.45f))
-                                    )
-                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = knobText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = knobContentColor,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                PixelIcon(
+                                    type = icon,
+                                    contentDescription = null,
+                                    tint = knobContentColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = knobText,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = knobContentColor,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            PixelIcon(
-                                type = icon,
-                                contentDescription = null,
-                                tint = knobContentColor,
-                                modifier = Modifier.size(16.dp)
-                            )
                         }
                     }
                 }
