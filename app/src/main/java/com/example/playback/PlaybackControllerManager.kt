@@ -6,10 +6,12 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.example.data.local.TrackEntity
+import com.example.data.model.AudioFxConfig
 import com.example.data.model.RepeatModeOption
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -184,8 +186,29 @@ class PlaybackControllerManager(private val context: Context) {
 
     fun seekTo(positionMs: Long) {
         withController { player ->
-            player.seekTo(positionMs.coerceAtLeast(0L))
-            _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
+            val clamped = positionMs.coerceAtLeast(0L)
+            player.seekTo(clamped)
+            _state.update { it.copy(positionMs = clamped) }
+        }
+    }
+
+    fun seekByDelta(deltaMs: Long) {
+        withController { player ->
+            val dur = player.duration.takeIf { it > 0L } ?: _state.value.durationMs.coerceAtLeast(0L)
+            val target = (player.currentPosition + deltaMs).let {
+                if (dur > 0L) it.coerceIn(0L, dur) else it.coerceAtLeast(0L)
+            }
+            player.seekTo(target)
+            _state.update { it.copy(positionMs = target) }
+        }
+    }
+
+    fun applyAudioFx(config: AudioFxConfig) {
+        PixelAudioEffectsEngine.applyConfig(config)
+        withController { player ->
+            val speed = config.speed.coerceIn(0.6f, 2.0f)
+            val pitch = config.pitch.coerceIn(0.6f, 1.6f)
+            player.playbackParameters = PlaybackParameters(speed, pitch)
         }
     }
 
@@ -247,7 +270,7 @@ class PlaybackControllerManager(private val context: Context) {
                         )
                     }
                 }
-                delay(350L)
+                delay(140L)
             }
         }
     }

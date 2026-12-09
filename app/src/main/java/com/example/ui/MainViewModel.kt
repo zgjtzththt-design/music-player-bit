@@ -11,6 +11,8 @@ import com.example.data.local.PlaylistEntity
 import com.example.data.local.TrackEntity
 import com.example.data.model.AppLanguage
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AudioEqPreset
+import com.example.data.model.AudioFxConfig
 import com.example.data.model.LibraryFilter
 import com.example.data.model.PlaylistWithTracks
 import com.example.data.model.RepeatModeOption
@@ -56,6 +58,7 @@ data class MainUiState(
     val watchedFolders: List<WatchedFolder> = emptyList(),
     val blurTapEffect: Boolean = true,
     val onboardingStatus: OnboardingStatus = OnboardingStatus.LOADING,
+    val audioFx: AudioFxConfig = AudioFxConfig(),
     val offlineUsedBytes: Long = 0L,
     val searchQuery: String = "",
     val libraryFilter: LibraryFilter = LibraryFilter.ALL,
@@ -92,7 +95,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val autoSyncFolders: Boolean,
         val watchedFolders: List<WatchedFolder>,
         val blurTapEffect: Boolean,
-        val onboardingCompleted: Boolean
+        val onboardingCompleted: Boolean,
+        val audioFx: AudioFxConfig
     )
 
     private val prefsBundleFlow = combine(
@@ -104,9 +108,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             prefs.autoSyncFoldersFlow,
             prefs.watchedFoldersFlow,
             prefs.blurTapEffectFlow,
-            prefs.onboardingCompletedFlow
-        ) { autoSync, folders, blurEffect, onboardingDone ->
-            listOf(autoSync, folders, blurEffect, onboardingDone)
+            prefs.onboardingCompletedFlow,
+            prefs.audioFxFlow
+        ) { autoSync, folders, blurEffect, onboardingDone, audioFx ->
+            listOf(autoSync, folders, blurEffect, onboardingDone, audioFx)
         }
     ) { lang, themeMode, offlineOnly, autoSave, extras ->
         @Suppress("UNCHECKED_CAST")
@@ -118,7 +123,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             autoSyncFolders = extras[0] as Boolean,
             watchedFolders = extras[1] as List<WatchedFolder>,
             blurTapEffect = extras[2] as Boolean,
-            onboardingCompleted = extras[3] as Boolean
+            onboardingCompleted = extras[3] as Boolean,
+            audioFx = extras[4] as AudioFxConfig
         )
     }
 
@@ -193,6 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 OnboardingStatus.REQUIRED
             },
+            audioFx = prefsBundle.audioFx,
             offlineUsedBytes = filterBundle.offlineBytes,
             searchQuery = filterBundle.query,
             libraryFilter = filterBundle.filter,
@@ -217,6 +224,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             prefs.repeatModeFlow.collect { mode ->
                 playbackManager.setRepeatMode(mode)
+            }
+        }
+        viewModelScope.launch {
+            prefs.audioFxFlow.collect { fx ->
+                playbackManager.applyAudioFx(fx)
             }
         }
     }
@@ -268,6 +280,72 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun skipPrevious() = playbackManager.skipPrevious()
 
     fun seekTo(positionMs: Long) = playbackManager.seekTo(positionMs)
+
+    fun seekByDelta(deltaMs: Long) = playbackManager.seekByDelta(deltaMs)
+
+    fun setAudioFxEnabled(enabled: Boolean) {
+        val next = uiState.value.audioFx.copy(enabled = enabled)
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
+
+    fun selectAudioPreset(preset: AudioEqPreset) {
+        val current = uiState.value.audioFx
+        val next = if (preset == AudioEqPreset.CUSTOM) {
+            current.copy(enabled = true, preset = preset)
+        } else {
+            current.copy(
+                enabled = true,
+                preset = preset,
+                bandLevelsMb = preset.defaultBands,
+                bassBoostStrength = preset.defaultBass
+            )
+        }
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
+
+    fun updateAudioBand(bandIndex: Int, levelMb: Int) {
+        val current = uiState.value.audioFx
+        if (bandIndex !in current.bandLevelsMb.indices) return
+        val updatedBands = current.bandLevelsMb.toMutableList().apply {
+            this[bandIndex] = levelMb.coerceIn(-1500, 1500)
+        }
+        val next = current.copy(
+            enabled = true,
+            preset = AudioEqPreset.CUSTOM,
+            bandLevelsMb = updatedBands
+        )
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
+
+    fun updateBassBoost(strength: Int) {
+        val current = uiState.value.audioFx
+        val next = current.copy(
+            enabled = true,
+            preset = AudioEqPreset.CUSTOM,
+            bassBoostStrength = strength.coerceIn(0, 1000)
+        )
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
+
+    fun setPlaybackSpeedAndPitch(speed: Float, pitch: Float) {
+        val current = uiState.value.audioFx
+        val next = current.copy(
+            speed = speed.coerceIn(0.6f, 2.0f),
+            pitch = pitch.coerceIn(0.6f, 1.6f)
+        )
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
+
+    fun resetAudioFx() {
+        val next = AudioFxConfig()
+        playbackManager.applyAudioFx(next)
+        viewModelScope.launch { prefs.saveAudioFxConfig(next) }
+    }
 
     fun toggleShuffle() {
         val next = !uiState.value.playback.shuffleEnabled

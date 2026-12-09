@@ -226,4 +226,25 @@
     <string name="about_spec_lang_label">LANGUAGES</string>
     <string name="about_spec_lang_val">RTL &amp; LTR</string>
     <string name="about_footer_stamp">PIXELBEAT • v1.0 • BY xhyper</string>
+
+    <!-- Audio FX Studio & Quick Seek -->
+    <string name="cd_replay_10">Rewind 10 seconds</string>
+    <string name="cd_forward_10">Forward 10 seconds</string>
+    <string name="fx_pill_label">Sound FX</string>
+    <string name="fx_studio_title">SOUND FX STUDIO</string>
+    <string name="fx_state_on">ON</string>
+    <string name="fx_state_off">OFF</string>
+    <string name="fx_presets_label">Sound Presets</string>
+    <string name="fx_preset_normal">Normal</string>
+    <string name="fx_preset_arcade">8-Bit Arcade</string>
+    <string name="fx_preset_bass">Bass Boost</string>
+    <string name="fx_preset_lofi">Night Lo-Fi</string>
+    <string name="fx_preset_vocal">Vocal Pop</string>
+    <string name="fx_preset_custom">Custom</string>
+    <string name="fx_equalizer_label">Pixel Equalizer</string>
+    <string name="fx_bass_boost_label">Bass Boost</string>
+    <string name="fx_speed_vibe_label">Speed &amp; Vibe</string>
+    <string name="fx_vibe_chill">Chill</string>
+    <string name="fx_vibe_turbo">Turbo</string>
+    <string name="fx_reset_btn">Reset</string>
 </resources>

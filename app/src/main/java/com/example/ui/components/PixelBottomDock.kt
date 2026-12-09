@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +74,7 @@ fun PixelBottomDock(
     onExpandPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = PixelTheme.colors
@@ -131,7 +133,8 @@ fun PixelBottomDock(
                                 playback = playback,
                                 onExpand = onExpandPlayer,
                                 onTogglePlayPause = onTogglePlayPause,
-                                onSkipNext = onSkipNext
+                                onSkipNext = onSkipNext,
+                                onSkipPrevious = onSkipPrevious
                             )
                             HorizontalDivider(thickness = 2.dp, color = colors.border)
                         }
@@ -226,6 +229,7 @@ private fun PixelDockTabItem(
         label = "dock_item_tint"
     )
 
+    val view = LocalView.current
     Column(
         modifier = modifier
             .testTag(item.testTag)
@@ -240,7 +244,10 @@ private fun PixelDockTabItem(
             .clickable(
                 interactionSource = recoil.interactionSource,
                 indication = ripple(),
-                onClick = item.onClick
+                onClick = {
+                    view.performPixelTickHaptic()
+                    item.onClick()
+                }
             )
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

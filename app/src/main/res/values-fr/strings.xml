@@ -226,4 +226,25 @@
     <string name="about_spec_lang_label">LANGUES</string>
     <string name="about_spec_lang_val">RTL &amp; LTR</string>
     <string name="about_footer_stamp">PIXELBEAT • v1.0 • PAR xhyper</string>
+
+    <!-- Audio FX Studio & Quick Seek -->
+    <string name="cd_replay_10">Reculer de 10 s</string>
+    <string name="cd_forward_10">Avancer de 10 s</string>
+    <string name="fx_pill_label">Effets FX</string>
+    <string name="fx_studio_title">STUDIO AUDIO FX</string>
+    <string name="fx_state_on">ON</string>
+    <string name="fx_state_off">OFF</string>
+    <string name="fx_presets_label">Préréglages Audio</string>
+    <string name="fx_preset_normal">Normal</string>
+    <string name="fx_preset_arcade">Arcade 8-Bit</string>
+    <string name="fx_preset_bass">Basses+</string>
+    <string name="fx_preset_lofi">Lo-Fi Nuit</string>
+    <string name="fx_preset_vocal">Voix Claire</string>
+    <string name="fx_preset_custom">Perso</string>
+    <string name="fx_equalizer_label">Égaliseur Pixel</string>
+    <string name="fx_bass_boost_label">Amplification Basses</string>
+    <string name="fx_speed_vibe_label">Vitesse &amp; Ambiance</string>
+    <string name="fx_vibe_chill">Détente</string>
+    <string name="fx_vibe_turbo">Turbo</string>
+    <string name="fx_reset_btn">Réinitialiser</string>
 </resources>

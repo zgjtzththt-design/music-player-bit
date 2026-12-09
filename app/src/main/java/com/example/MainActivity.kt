@@ -129,6 +129,7 @@ import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconType
 import com.example.ui.components.PixelVolumeSideBar
 import com.example.ui.components.LocalBlurTapEffect
+import com.example.ui.components.performPixelTickHaptic
 import com.example.ui.components.pixelAtmosphericBackground
 import com.example.ui.components.pixelTapGlow
 import com.example.ui.components.rememberPixelRecoilState
@@ -599,6 +600,7 @@ fun PixelBeatRootApp(
                                     onExpand = { isFullPlayerOpen = true },
                                     onTogglePlayPause = { viewModel.togglePlayPause() },
                                     onSkipNext = { viewModel.skipNext() },
+                                    onSkipPrevious = { viewModel.skipPrevious() },
                                     modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                                 )
                             }
@@ -629,7 +631,8 @@ fun PixelBeatRootApp(
                                 playback = state.playback,
                                 onExpandPlayer = { isFullPlayerOpen = true },
                                 onTogglePlayPause = { viewModel.togglePlayPause() },
-                                onSkipNext = { viewModel.skipNext() }
+                                onSkipNext = { viewModel.skipNext() },
+                                onSkipPrevious = { viewModel.skipPrevious() }
                             )
                         }
                     }
@@ -865,18 +868,26 @@ fun PixelBeatRootApp(
                         track = activeTrack,
                         queueTracks = state.queueTracks,
                         playback = state.playback,
+                        audioFx = state.audioFx,
                         onClose = { isFullPlayerOpen = false },
                         onTogglePlayPause = { viewModel.togglePlayPause() },
                         onSkipNext = { viewModel.skipNext() },
                         onSkipPrevious = { viewModel.skipPrevious() },
                         onSeekTo = { viewModel.seekTo(it) },
+                        onSeekByDelta = { viewModel.seekByDelta(it) },
                         onToggleShuffle = { viewModel.toggleShuffle() },
                         onCycleRepeat = { viewModel.cycleRepeatMode() },
                         onToggleFavorite = { viewModel.toggleFavorite(activeTrack.id) },
                         onToggleOffline = { viewModel.toggleTrackOffline(activeTrack) },
                         onStartSleepTimer = { viewModel.startSleepTimer(it) },
                         onCancelSleepTimer = { viewModel.cancelSleepTimer() },
-                        onPlayQueueItem = { viewModel.playQueueItem(it) }
+                        onPlayQueueItem = { viewModel.playQueueItem(it) },
+                        onToggleFxEnabled = { viewModel.setAudioFxEnabled(it) },
+                        onSelectPreset = { viewModel.selectAudioPreset(it) },
+                        onUpdateBand = { idx, level -> viewModel.updateAudioBand(idx, level) },
+                        onUpdateBassBoost = { viewModel.updateBassBoost(it) },
+                        onSetSpeedAndPitch = { spd, ptch -> viewModel.setPlaybackSpeedAndPitch(spd, ptch) },
+                        onResetFx = { viewModel.resetAudioFx() }
                     )
                 }
             }
@@ -1054,6 +1065,7 @@ private fun PixelTopHeader(
                         PixelEqualizerBars(
                             isPlaying = isPlaying,
                             barCount = 4,
+                            useLiveAudio = true,
                             modifier = Modifier
                                 .width(20.dp)
                                 .height(16.dp)
@@ -1065,6 +1077,7 @@ private fun PixelTopHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val view = androidx.compose.ui.platform.LocalView.current
                     val themeRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
                     val toggleBg = when {
                         colors.isPureDark -> colors.ink
@@ -1097,7 +1110,10 @@ private fun PixelTopHeader(
                             .clickable(
                                 interactionSource = themeRecoil.interactionSource,
                                 indication = ripple(),
-                                onClick = onToggleTheme
+                                onClick = {
+                                    view.performPixelTickHaptic()
+                                    onToggleTheme()
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {

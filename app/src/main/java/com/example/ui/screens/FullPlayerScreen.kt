@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -23,6 +24,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,19 +47,25 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -62,18 +73,24 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import kotlin.math.cos
-import kotlin.math.sin
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.TrackEntity
+import com.example.data.model.AudioEqPreset
+import com.example.data.model.AudioFxConfig
 import com.example.data.model.RepeatModeOption
 import com.example.data.model.TrackSourceType
 import com.example.playback.PlaybackUiState
+import com.example.ui.components.AudioFxBottomSheet
 import com.example.ui.components.PixelActionIconButton
 import com.example.ui.components.PixelArtwork
 import com.example.ui.components.PixelBadge
@@ -84,22 +101,32 @@ import com.example.ui.components.PixelIconButton
 import com.example.ui.components.PixelIconType
 import com.example.ui.components.PixelSeekBar
 import com.example.ui.components.formatDurationMs
+import com.example.ui.components.performPixelTapHaptic
+import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.components.rememberTrackCoverPalette
 import com.example.ui.theme.PixelInk
 import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.PixelTimerTextStyle
 import com.example.ui.theme.PureBlack
+import com.example.ui.theme.PureWhite
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun FullPlayerScreen(
     track: TrackEntity,
     queueTracks: List<TrackEntity>,
     playback: PlaybackUiState,
+    audioFx: AudioFxConfig,
     onClose: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSeekTo: (Long) -> Unit,
+    onSeekByDelta: (Long) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -107,13 +134,34 @@ fun FullPlayerScreen(
     onStartSleepTimer: (Int) -> Unit,
     onCancelSleepTimer: () -> Unit,
     onPlayQueueItem: (Int) -> Unit,
+    onToggleFxEnabled: (Boolean) -> Unit,
+    onSelectPreset: (AudioEqPreset) -> Unit,
+    onUpdateBand: (Int, Int) -> Unit,
+    onUpdateBassBoost: (Int) -> Unit,
+    onSetSpeedAndPitch: (Float, Float) -> Unit,
+    onResetFx: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler(enabled = true, onBack = onClose)
 
     val colors = PixelTheme.colors
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val scope = rememberCoroutineScope()
+
     var showSleepMenu by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var showFxSheet by remember { mutableStateOf(false) }
+
+    val dismissOffsetY = remember { Animatable(0f) }
+    val dismissThresholdPx = with(density) { 110.dp.toPx() }
+    val latestClose by rememberUpdatedState(onClose)
+
+    val swipeArtOffsetX = remember { Animatable(0f) }
+    val artSwipeThresholdPx = with(density) { 64.dp.toPx() }
+    val latestNext by rememberUpdatedState(onSkipNext)
+    val latestPrev by rememberUpdatedState(onSkipPrevious)
 
     var isSeeking by remember { mutableStateOf(false) }
     var sliderDragMs by remember { mutableFloatStateOf(0f) }
@@ -196,6 +244,9 @@ fun FullPlayerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer {
+                translationY = dismissOffsetY.value
+            }
             .then(backgroundModifier)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter
@@ -208,7 +259,36 @@ fun FullPlayerScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (dismissOffsetY.value >= dismissThresholdPx) {
+                                    view.performPixelTapHaptic()
+                                    latestClose()
+                                } else {
+                                    scope.launch {
+                                        dismissOffsetY.animateTo(
+                                            0f,
+                                            spring(
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                stiffness = Spring.StiffnessMedium
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch { dismissOffsetY.animateTo(0f) }
+                            },
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                val next = (dismissOffsetY.value + dragAmount).coerceAtLeast(0f)
+                                scope.launch { dismissOffsetY.snapTo(next) }
+                            }
+                        )
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -419,7 +499,37 @@ fun FullPlayerScreen(
                             borderColor = heroCardBorder,
                             shadowOffset = 6.dp,
                             contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .pointerInput(isRtl) {
+                                    detectHorizontalDragGestures(
+                                        onDragEnd = {
+                                            if (abs(swipeArtOffsetX.value) >= artSwipeThresholdPx) {
+                                                view.performPixelTapHaptic()
+                                                val goNext = if (isRtl) swipeArtOffsetX.value > 0f else swipeArtOffsetX.value < 0f
+                                                if (goNext) latestNext() else latestPrev()
+                                            }
+                                            scope.launch {
+                                                swipeArtOffsetX.animateTo(
+                                                    0f,
+                                                    spring(
+                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                        stiffness = Spring.StiffnessMedium
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            scope.launch { swipeArtOffsetX.animateTo(0f) }
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            val clamped = (swipeArtOffsetX.value + dragAmount)
+                                                .coerceIn(-artSwipeThresholdPx * 1.4f, artSwipeThresholdPx * 1.4f)
+                                            scope.launch { swipeArtOffsetX.snapTo(clamped) }
+                                        }
+                                    )
+                                }
                         ) {
                             Box(
                                 modifier = Modifier
@@ -476,13 +586,14 @@ fun FullPlayerScreen(
                                                 .togetherWith(slideOutHorizontally(tween(180)) { -it / 4 } + scaleOut(animationSpec = tween(180), targetScale = 0.92f) + fadeOut(tween(150)))
                                         },
                                         modifier = Modifier.graphicsLayer {
+                                            translationX = swipeArtOffsetX.value
                                             translationY = artworkFloatY
                                         },
                                         label = "full_player_artwork_switch"
                                     ) { currentTrack ->
                                         PixelArtwork(
                                             track = currentTrack,
-                                            size = 210.dp,
+                                            size = 200.dp,
                                             isPlaying = false,
                                             animateBeat = playback.isPlaying,
                                             accentBorderColor = blendedPrimary
@@ -492,8 +603,9 @@ fun FullPlayerScreen(
                                     PixelEqualizerBars(
                                         isPlaying = playback.isPlaying,
                                         barCount = 9,
+                                        useLiveAudio = true,
                                         modifier = Modifier
-                                            .fillMaxWidth(0.65f)
+                                            .fillMaxWidth(0.72f)
                                             .height(34.dp)
                                     )
                                 }
@@ -608,6 +720,106 @@ fun FullPlayerScreen(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
+                        // Quick Studio & -10s/+10s strip
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PixelActionIconButton(
+                                onClick = { onSeekByDelta(-10_000L) },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("player_replay_10_btn")
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.REPLAY_10,
+                                    contentDescription = stringResource(R.string.cd_replay_10),
+                                    tint = colors.ink,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+
+                            val fxActive = audioFx.isEqActive || audioFx.isSpeedModified
+                            val fxPillShape = RoundedCornerShape(10.dp)
+                            val fxRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.93f)
+                            Row(
+                                modifier = Modifier
+                                    .testTag("player_fx_studio_btn")
+                                    .graphicsLayer {
+                                        scaleX = fxRecoil.scale
+                                        scaleY = fxRecoil.scale
+                                    }
+                                    .minimumInteractiveComponentSize()
+                                    .clip(fxPillShape)
+                                    .background(
+                                        when {
+                                            colors.isPureDark -> if (fxActive) PureWhite else PureBlack
+                                            fxActive -> colors.cyanLight
+                                            else -> colors.surfaceCard
+                                        }
+                                    )
+                                    .border(1.8.dp, if (fxActive && !colors.isPureDark) colors.cyan else colors.border, fxPillShape)
+                                    .clickable(
+                                        interactionSource = fxRecoil.interactionSource,
+                                        indication = ripple(),
+                                        onClick = {
+                                            view.performPixelTapHaptic()
+                                            showFxSheet = true
+                                        }
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.EQUALIZER,
+                                    contentDescription = stringResource(R.string.fx_studio_title),
+                                    tint = when {
+                                        colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                        fxActive && colors.isDark -> colors.cyan
+                                        else -> colors.ink
+                                    },
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.fx_pill_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                        else -> colors.ink
+                                    }
+                                )
+                                if (audioFx.isSpeedModified) {
+                                    Text(
+                                        text = String.format(Locale.US, "• %.2fx", audioFx.speed),
+                                        style = PixelTimerTextStyle,
+                                        color = when {
+                                            colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                            else -> colors.coral
+                                        }
+                                    )
+                                }
+                            }
+
+                            PixelActionIconButton(
+                                onClick = { onSeekByDelta(10_000L) },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("player_forward_10_btn")
+                            ) {
+                                PixelIcon(
+                                    type = PixelIconType.FORWARD_10,
+                                    contentDescription = stringResource(R.string.cd_forward_10),
+                                    tint = colors.ink,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -714,5 +926,18 @@ fun FullPlayerScreen(
                 }
             }
         }
+    }
+
+    if (showFxSheet) {
+        AudioFxBottomSheet(
+            audioFx = audioFx,
+            onDismiss = { showFxSheet = false },
+            onToggleEnabled = onToggleFxEnabled,
+            onSelectPreset = onSelectPreset,
+            onUpdateBand = onUpdateBand,
+            onUpdateBassBoost = onUpdateBassBoost,
+            onSetSpeedAndPitch = onSetSpeedAndPitch,
+            onReset = onResetFx
+        )
     }
 }

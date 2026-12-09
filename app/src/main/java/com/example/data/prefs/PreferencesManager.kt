@@ -5,10 +5,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AudioEqPreset
+import com.example.data.model.AudioFxConfig
 import com.example.data.model.RepeatModeOption
 import com.example.data.model.WatchedFolder
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +36,12 @@ class PreferencesManager(private val context: Context) {
         val REPEAT_MODE = stringPreferencesKey("repeat_mode")
         val BLUR_TAP_EFFECT = booleanPreferencesKey("blur_tap_effect")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val FX_ENABLED = booleanPreferencesKey("fx_enabled")
+        val FX_PRESET = stringPreferencesKey("fx_preset")
+        val FX_BANDS_CSV = stringPreferencesKey("fx_bands_csv")
+        val FX_BASS_BOOST = intPreferencesKey("fx_bass_boost")
+        val FX_SPEED = floatPreferencesKey("fx_speed")
+        val FX_PITCH = floatPreferencesKey("fx_pitch")
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -92,6 +102,28 @@ class PreferencesManager(private val context: Context) {
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
+    val audioFxFlow: Flow<AudioFxConfig> = context.dataStore.data.map { prefs ->
+        val enabled = prefs[Keys.FX_ENABLED] ?: true
+        val preset = prefs[Keys.FX_PRESET]?.let { raw ->
+            runCatching { AudioEqPreset.valueOf(raw) }.getOrNull()
+        } ?: AudioEqPreset.NORMAL
+        val parsedBands = prefs[Keys.FX_BANDS_CSV]?.split(",")
+            ?.mapNotNull { it.trim().toIntOrNull() }
+            ?.takeIf { it.size == 5 }
+            ?: preset.defaultBands
+        val bass = (prefs[Keys.FX_BASS_BOOST] ?: preset.defaultBass).coerceIn(0, 1000)
+        val speed = (prefs[Keys.FX_SPEED] ?: 1.0f).coerceIn(0.6f, 2.0f)
+        val pitch = (prefs[Keys.FX_PITCH] ?: 1.0f).coerceIn(0.6f, 1.6f)
+        AudioFxConfig(
+            enabled = enabled,
+            preset = preset,
+            bandLevelsMb = parsedBands,
+            bassBoostStrength = bass,
+            speed = speed,
+            pitch = pitch
+        )
+    }
+
     suspend fun setLanguage(language: AppLanguage) {
         context.dataStore.edit { it[Keys.LANGUAGE_CODE] = language.code }
     }
@@ -146,5 +178,16 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun saveAudioFxConfig(config: AudioFxConfig) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.FX_ENABLED] = config.enabled
+            prefs[Keys.FX_PRESET] = config.preset.name
+            prefs[Keys.FX_BANDS_CSV] = config.bandLevelsMb.joinToString(",")
+            prefs[Keys.FX_BASS_BOOST] = config.bassBoostStrength.coerceIn(0, 1000)
+            prefs[Keys.FX_SPEED] = config.speed.coerceIn(0.6f, 2.0f)
+            prefs[Keys.FX_PITCH] = config.pitch.coerceIn(0.6f, 1.6f)
+        }
     }
 }

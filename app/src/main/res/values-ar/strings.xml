@@ -226,4 +226,25 @@
     <string name="about_spec_lang_label">اللغات</string>
     <string name="about_spec_lang_val">عربي وعالمي</string>
     <string name="about_footer_stamp">PIXELBEAT • الإصدار 1.0 • بواسطة xhyper</string>
+
+    <!-- Audio FX Studio & Quick Seek -->
+    <string name="cd_replay_10">ترجيع 10 ثوانٍ</string>
+    <string name="cd_forward_10">تقديم 10 ثوانٍ</string>
+    <string name="fx_pill_label">المؤثرات</string>
+    <string name="fx_studio_title">استوديو الصوت</string>
+    <string name="fx_state_on">مفعل</string>
+    <string name="fx_state_off">متوقف</string>
+    <string name="fx_presets_label">الأوضاع الجاهزة</string>
+    <string name="fx_preset_normal">عادي</string>
+    <string name="fx_preset_arcade">أركيد 8-بت</string>
+    <string name="fx_preset_bass">تضخيم البيس</string>
+    <string name="fx_preset_lofi">لو-فاي ليلي</string>
+    <string name="fx_preset_vocal">نقاء الصوت</string>
+    <string name="fx_preset_custom">مخصص</string>
+    <string name="fx_equalizer_label">معادل البكسل</string>
+    <string name="fx_bass_boost_label">تعزيز البيس</string>
+    <string name="fx_speed_vibe_label">السرعة والمزاج</string>
+    <string name="fx_vibe_chill">هادئ</string>
+    <string name="fx_vibe_turbo">تيربو</string>
+    <string name="fx_reset_btn">إعادة ضبط</string>
 </resources>

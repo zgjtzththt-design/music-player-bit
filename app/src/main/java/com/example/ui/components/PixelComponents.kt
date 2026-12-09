@@ -25,6 +25,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import android.graphics.BlurMaskFilter
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +89,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -99,10 +102,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.local.TrackEntity
 import com.example.data.model.TrackSourceType
+import com.example.playback.AudioSpectrumAnalyzer
 import com.example.ui.theme.PixelBadgeTextStyle
 import com.example.ui.theme.PixelInk
 import com.example.ui.theme.PixelTheme
@@ -115,7 +120,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.roundToInt
 import kotlin.math.sin
+
+fun View.performPixelTapHaptic() {
+    runCatching { performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
+}
+
+fun View.performPixelTickHaptic() {
+    runCatching { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
+}
 
 @Composable
 fun PixelEntranceBox(
@@ -418,6 +432,7 @@ fun PixelCard(
     )
 
     val blurTapEffect = LocalBlurTapEffect.current
+    val view = LocalView.current
     Box(
         modifier = modifier
             .pixelTapGlow(recoil.pressDepth, blurTapEffect)
@@ -438,7 +453,10 @@ fun PixelCard(
             Modifier.clickable(
                 interactionSource = recoil.interactionSource,
                 indication = androidx.compose.material3.ripple(),
-                onClick = onClick
+                onClick = {
+                    view.performPixelTickHaptic()
+                    onClick()
+                }
             )
         } else {
             Modifier
@@ -490,6 +508,7 @@ fun PixelButton(
     }
 
     val blurTapEffect = LocalBlurTapEffect.current
+    val view = LocalView.current
     Box(
         modifier = modifier
             .pixelTapGlow(recoil.pressDepth, blurTapEffect)
@@ -518,7 +537,10 @@ fun PixelButton(
                     enabled = enabled,
                     interactionSource = recoil.interactionSource,
                     indication = androidx.compose.material3.ripple(),
-                    onClick = onClick
+                    onClick = {
+                        view.performPixelTapHaptic()
+                        onClick()
+                    }
                 )
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -573,6 +595,7 @@ fun PixelIconButton(
         else -> colors.border
     }
     val blurTapEffect = LocalBlurTapEffect.current
+    val view = LocalView.current
     Box(
         modifier = modifier
             .pixelTapGlow(recoil.pressDepth, blurTapEffect)
@@ -599,7 +622,10 @@ fun PixelIconButton(
                 .clickable(
                     interactionSource = recoil.interactionSource,
                     indication = androidx.compose.material3.ripple(),
-                    onClick = onClick
+                    onClick = {
+                        view.performPixelTapHaptic()
+                        onClick()
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -632,8 +658,12 @@ fun PixelActionIconButton(
 ) {
     val recoil = rememberPixelRecoilState(enabled = enabled, pressedScale = pressedScale)
     val blurTapEffect = LocalBlurTapEffect.current
+    val view = LocalView.current
     IconButton(
-        onClick = onClick,
+        onClick = {
+            view.performPixelTickHaptic()
+            onClick()
+        },
         enabled = enabled,
         interactionSource = recoil.interactionSource,
         modifier = modifier
@@ -804,9 +834,11 @@ fun PixelArtwork(
 fun PixelEqualizerBars(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
-    barCount: Int = 5
+    barCount: Int = 5,
+    useLiveAudio: Boolean = false
 ) {
     val colors = PixelTheme.colors
+    val spectrum by AudioSpectrumAnalyzer.spectrum.collectAsStateWithLifecycle()
     val transition = rememberInfiniteTransition(label = "pixel_eq")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -830,13 +862,21 @@ fun PixelEqualizerBars(
         val blockCount = 6
         val blockGap = size.height * 0.06f
         val blockHeight = (size.height - blockGap * (blockCount - 1)) / blockCount
+        val hasFftEnergy = useLiveAudio && isPlaying && spectrum.energy > 0.02f
 
         for (i in 0 until totalBars) {
-            val activeBlocks = if (isPlaying) {
-                val wave = (sin(phase + i * 1.15f) + 1f) * 0.5f
-                (2 + (wave * (blockCount - 1)).toInt()).coerceIn(1, blockCount)
-            } else {
-                1 + (i % 2)
+            val activeBlocks = when {
+                hasFftEnergy -> {
+                    val bandIdx = ((i.toFloat() / totalBars) * spectrum.bands.size).toInt()
+                        .coerceIn(0, spectrum.bands.lastIndex)
+                    val level = spectrum.bands[bandIdx]
+                    (1 + (level * blockCount).roundToInt()).coerceIn(1, blockCount)
+                }
+                isPlaying -> {
+                    val wave = (sin(phase + i * 1.15f) + 1f) * 0.5f
+                    (2 + (wave * (blockCount - 1)).toInt()).coerceIn(1, blockCount)
+                }
+                else -> 1 + (i % 2)
             }
             val color = barColors[i % barColors.size]
             val x = i * (barWidth + gap)
@@ -1505,22 +1545,38 @@ fun PixelSeekBar(
     modifier: Modifier = Modifier
 ) {
     val colors = PixelTheme.colors
+    val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnFinish by rememberUpdatedState(onValueChangeFinished)
     val currentRange by rememberUpdatedState(valueRange)
     var isDragging by remember { mutableStateOf(false) }
+    var lastHapticBucket by remember { mutableStateOf(-1) }
 
     val start = valueRange.start
     val end = valueRange.endInclusive
     val span = (end - start).coerceAtLeast(1f)
-    val fraction = ((value - start) / span).coerceIn(0f, 1f)
+    val targetFraction = ((value - start) / span).coerceIn(0f, 1f)
+    val smoothFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(
+            durationMillis = if (isDragging) 16 else 135,
+            easing = LinearEasing
+        ),
+        label = "seek_smooth"
+    )
+    val fraction = if (isDragging) targetFraction else smoothFraction
 
     fun mapOffsetToValue(xPx: Float, widthPx: Float): Float {
         if (widthPx <= 0f) return currentRange.start
         val raw = (xPx / widthPx).coerceIn(0f, 1f)
         val norm = if (isRtl) 1f - raw else raw
         val rangeSpan = (currentRange.endInclusive - currentRange.start).coerceAtLeast(1f)
+        val bucket = (norm * 24f).toInt()
+        if (bucket != lastHapticBucket) {
+            lastHapticBucket = bucket
+            view.performPixelTickHaptic()
+        }
         return currentRange.start + norm * rangeSpan
     }
 
@@ -1537,6 +1593,7 @@ fun PixelSeekBar(
             }
             .pointerInput(isRtl) {
                 detectTapGestures { offset ->
+                    view.performPixelTapHaptic()
                     currentOnChange(mapOffsetToValue(offset.x, size.width.toFloat()))
                     currentOnFinish()
                 }
@@ -1545,6 +1602,7 @@ fun PixelSeekBar(
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         isDragging = true
+                        lastHapticBucket = -1
                         currentOnChange(mapOffsetToValue(offset.x, size.width.toFloat()))
                     },
                     onHorizontalDrag = { change, _ ->
@@ -1684,7 +1742,11 @@ fun PixelMiniProgressBar(
 ) {
     val colors = PixelTheme.colors
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val clamped = progress.coerceIn(0f, 1f)
+    val clamped by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 135, easing = LinearEasing),
+        label = "mini_progress_smooth"
+    )
 
     Canvas(
         modifier = modifier
