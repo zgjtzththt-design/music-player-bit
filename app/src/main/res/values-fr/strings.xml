@@ -257,4 +257,19 @@
     <string name="about_easter_subtitle">Vous avez trouvé le secret 8-bit de xhyper en v1.0. Touchez la scène pour danser !</string>
     <string name="about_easter_combo_format">RYTHME x%1$d</string>
     <string name="about_easter_replay">Rééclore</string>
+
+    <!-- Black & White Color Customization -->
+    <string name="bw_colors_title">Couleurs Noir &amp; Blanc</string>
+    <string name="bw_colors_desc">Modifiez le noir et le blanc vers une autre couleur tout en gardant les autres couleurs intactes.</string>
+    <string name="bw_black_label">Couleur Noire</string>
+    <string name="bw_white_label">Couleur Blanche</string>
+    <string name="bw_default_badge">Défaut</string>
+    <string name="bw_custom_picker_btn">Perso</string>
+    <string name="bw_reset_all_btn">Réinit.</string>
+    <string name="bw_picker_title_black">Modifier le Noir</string>
+    <string name="bw_picker_title_white">Modifier le Blanc</string>
+    <string name="bw_picker_preview_default">Original</string>
+    <string name="bw_picker_preview_selected">Nouveau</string>
+    <string name="bw_picker_apply">Appliquer</string>
+    <string name="bw_picker_reset_default">Défaut</string>
 </resources>

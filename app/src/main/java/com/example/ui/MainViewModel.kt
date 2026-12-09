@@ -52,6 +52,8 @@ data class MainUiState(
     val queueTracks: List<TrackEntity> = emptyList(),
     val language: AppLanguage = AppLanguage.ARABIC,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val customBlackArgb: Int? = null,
+    val customWhiteArgb: Int? = null,
     val offlineModeOnly: Boolean = false,
     val autoSaveOffline: Boolean = true,
     val autoSyncFolders: Boolean = true,
@@ -90,6 +92,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class PrefsBundle(
         val language: AppLanguage,
         val themeMode: AppThemeMode,
+        val customBlackArgb: Int?,
+        val customWhiteArgb: Int?,
         val offlineOnly: Boolean,
         val autoSave: Boolean,
         val autoSyncFolders: Boolean,
@@ -109,15 +113,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             prefs.watchedFoldersFlow,
             prefs.blurTapEffectFlow,
             prefs.onboardingCompletedFlow,
-            prefs.audioFxFlow
-        ) { autoSync, folders, blurEffect, onboardingDone, audioFx ->
-            listOf(autoSync, folders, blurEffect, onboardingDone, audioFx)
+            combine(
+                prefs.audioFxFlow,
+                prefs.customBlackArgbFlow,
+                prefs.customWhiteArgbFlow
+            ) { audioFx, blackArgb, whiteArgb ->
+                Triple(audioFx, blackArgb, whiteArgb)
+            }
+        ) { autoSync, folders, blurEffect, onboardingDone, audioAndColors ->
+            listOf(
+                autoSync,
+                folders,
+                blurEffect,
+                onboardingDone,
+                audioAndColors.first,
+                audioAndColors.second,
+                audioAndColors.third
+            )
         }
     ) { lang, themeMode, offlineOnly, autoSave, extras ->
         @Suppress("UNCHECKED_CAST")
         PrefsBundle(
             language = lang,
             themeMode = themeMode,
+            customBlackArgb = extras[5] as Int?,
+            customWhiteArgb = extras[6] as Int?,
             offlineOnly = offlineOnly,
             autoSave = autoSave,
             autoSyncFolders = extras[0] as Boolean,
@@ -189,6 +209,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             queueTracks = queueTracks,
             language = prefsBundle.language,
             themeMode = prefsBundle.themeMode,
+            customBlackArgb = prefsBundle.customBlackArgb,
+            customWhiteArgb = prefsBundle.customWhiteArgb,
             offlineModeOnly = prefsBundle.offlineOnly,
             autoSaveOffline = prefsBundle.autoSave,
             autoSyncFolders = prefsBundle.autoSyncFolders,
@@ -422,6 +444,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setBlurTapEffect(enabled: Boolean) {
         viewModelScope.launch {
             prefs.setBlurTapEffect(enabled)
+        }
+    }
+
+    fun setCustomBlackArgb(argb: Int?) {
+        viewModelScope.launch {
+            prefs.setCustomBlackArgb(argb)
+        }
+    }
+
+    fun setCustomWhiteArgb(argb: Int?) {
+        viewModelScope.launch {
+            prefs.setCustomWhiteArgb(argb)
+        }
+    }
+
+    fun resetCustomBlackAndWhite() {
+        viewModelScope.launch {
+            prefs.resetCustomBlackAndWhite()
         }
     }
 

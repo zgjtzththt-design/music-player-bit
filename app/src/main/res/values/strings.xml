@@ -257,4 +257,19 @@
     <string name="about_easter_subtitle">You unlocked xhyper’s hidden 8-bit groove in v1.0. Tap the stage to dance!</string>
     <string name="about_easter_combo_format">GROOVE x%1$d</string>
     <string name="about_easter_replay">Hatch Again</string>
+
+    <!-- Black & White Color Customization -->
+    <string name="bw_colors_title">Black &amp; White Colors</string>
+    <string name="bw_colors_desc">Change black and white colors independently while keeping all other app colors as they are.</string>
+    <string name="bw_black_label">Black Color</string>
+    <string name="bw_white_label">White Color</string>
+    <string name="bw_default_badge">Default</string>
+    <string name="bw_custom_picker_btn">Custom</string>
+    <string name="bw_reset_all_btn">Reset</string>
+    <string name="bw_picker_title_black">Customize Black Color</string>
+    <string name="bw_picker_title_white">Customize White Color</string>
+    <string name="bw_picker_preview_default">Original</string>
+    <string name="bw_picker_preview_selected">New</string>
+    <string name="bw_picker_apply">Apply</string>
+    <string name="bw_picker_reset_default">Default</string>
 </resources>

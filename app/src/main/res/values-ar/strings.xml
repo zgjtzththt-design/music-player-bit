@@ -257,4 +257,19 @@
     <string name="about_easter_subtitle">اكتشفت مفاجأة xhyper المخفية في الإصدار 1.0. اضغط على المسرح ليرقص!</string>
     <string name="about_easter_combo_format">إيقاع ×%1$d</string>
     <string name="about_easter_replay">أعد التفقيس</string>
+
+    <!-- Black & White Color Customization -->
+    <string name="bw_colors_title">تخصيص الأسود والأبيض</string>
+    <string name="bw_colors_desc">عدّل اللون الأسود واللون الأبيض إلى لون آخر مع بقاء بقية ألوان التطبيق كما هي.</string>
+    <string name="bw_black_label">اللون الأسود</string>
+    <string name="bw_white_label">اللون الأبيض</string>
+    <string name="bw_default_badge">افتراضي</string>
+    <string name="bw_custom_picker_btn">مخصص</string>
+    <string name="bw_reset_all_btn">استعادة</string>
+    <string name="bw_picker_title_black">تعديل اللون الأسود</string>
+    <string name="bw_picker_title_white">تعديل اللون الأبيض</string>
+    <string name="bw_picker_preview_default">الأصلي</string>
+    <string name="bw_picker_preview_selected">الجديد</string>
+    <string name="bw_picker_apply">تطبيق</string>
+    <string name="bw_picker_reset_default">الافتراضي</string>
 </resources>

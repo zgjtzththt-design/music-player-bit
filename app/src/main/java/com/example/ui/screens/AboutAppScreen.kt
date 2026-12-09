@@ -213,7 +213,7 @@ fun AboutAppContent(
                 val heroShape = RoundedCornerShape(28.dp)
 
                 val heroBrush = when {
-                    colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                    colors.isPureDark -> Brush.verticalGradient(listOf(colors.pureBlack, colors.pureBlack))
                     colors.isDark -> Brush.linearGradient(
                         colors = listOf(
                             Color(0xFF142138),
@@ -231,7 +231,7 @@ fun AboutAppContent(
                 }
 
                 val heroBorderColor = when {
-                    colors.isPureDark -> PureWhite
+                    colors.isPureDark -> colors.pureWhite
                     colors.isDark -> colors.cyan.copy(alpha = 0.34f)
                     else -> Color.White.copy(alpha = 0.85f)
                 }
@@ -242,7 +242,7 @@ fun AboutAppContent(
                         .testTag("about_hero_cartridge")
                         .softPixelShadow(
                             cornerRadius = 28.dp,
-                            glowColor = if (colors.isPureDark) PureWhite else colors.cyan,
+                            glowColor = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                             isPureDark = colors.isPureDark,
                             alpha = if (colors.isPureDark) 0.25f else 0.16f
                         )
@@ -268,7 +268,7 @@ fun AboutAppContent(
                     // Ambient Soft-Pixel Clouds, Stars & Tap Burst Canvas
                     Canvas(modifier = Modifier.matchParentSize()) {
                         val pastelStars = if (colors.isPureDark) {
-                            listOf(PureWhite)
+                            listOf(colors.pureWhite)
                         } else if (colors.isDark) {
                             listOf(DarkCyan, DarkCoral, DarkYellow, DarkMint)
                         } else {
@@ -277,7 +277,7 @@ fun AboutAppContent(
 
                         // Soft pixel clouds drifting gently
                         val cloudColor = when {
-                            colors.isPureDark -> PureWhite.copy(alpha = 0.12f)
+                            colors.isPureDark -> colors.pureWhite.copy(alpha = 0.12f)
                             colors.isDark -> Color.White.copy(alpha = 0.06f)
                             else -> Color.White.copy(alpha = 0.65f)
                         }
@@ -343,14 +343,14 @@ fun AboutAppContent(
                                 .clip(RoundedCornerShape(50))
                                 .background(
                                     when {
-                                        colors.isPureDark -> PureBlack
+                                        colors.isPureDark -> colors.pureBlack
                                         colors.isDark -> Color.White.copy(alpha = 0.08f)
                                         else -> Color.White.copy(alpha = 0.72f)
                                     }
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                                    color = if (colors.isPureDark) colors.pureWhite else colors.border.copy(alpha = 0.14f),
                                     shape = RoundedCornerShape(50)
                                 )
                                 .padding(horizontal = 12.dp, vertical = 5.dp),
@@ -362,7 +362,7 @@ fun AboutAppContent(
                                     .size(7.dp)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(
-                                        if (colors.isPureDark) PureWhite
+                                        if (colors.isPureDark) colors.pureWhite
                                         else colors.mint.copy(alpha = 0.55f + 0.45f * auraPulse)
                                     )
                             )
@@ -394,7 +394,7 @@ fun AboutAppContent(
                                     .size(92.dp)
                                     .clip(RoundedCornerShape(26.dp))
                                     .background(
-                                        if (colors.isPureDark) PureWhite.copy(alpha = 0.14f)
+                                        if (colors.isPureDark) colors.pureWhite.copy(alpha = 0.14f)
                                         else colors.cyan.copy(alpha = 0.14f * auraPulse)
                                     )
                             )
@@ -403,13 +403,13 @@ fun AboutAppContent(
                                     .size(80.dp)
                                     .clip(RoundedCornerShape(22.dp))
                                     .background(
-                                        if (colors.isPureDark) PureBlack
+                                        if (colors.isPureDark) colors.pureBlack
                                         else if (colors.isDark) Color(0xFF1F2F4C)
-                                        else PureWhite
+                                        else colors.pureWhite
                                     )
                                     .border(
                                         width = if (colors.isPureDark) 2.dp else 1.5.dp,
-                                        color = if (colors.isPureDark) PureWhite else colors.cyan.copy(alpha = 0.45f),
+                                        color = if (colors.isPureDark) colors.pureWhite else colors.cyan.copy(alpha = 0.45f),
                                         shape = RoundedCornerShape(22.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -430,8 +430,8 @@ fun AboutAppContent(
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             val letters = "PIXELBEAT"
                             val wordmarkPalette = when {
-                                colors.isPureDark -> listOf(PureWhite)
-                                colors.isDark -> listOf(PureWhite, DarkCyan, DarkMint, DarkYellow, DarkCoral)
+                                colors.isPureDark -> listOf(colors.pureWhite)
+                                colors.isDark -> listOf(colors.pureWhite, DarkCyan, DarkMint, DarkYellow, DarkCoral)
                                 else -> listOf(PixelInk, PixelCyan, PixelLavender, PixelCoral, PixelMint)
                             }
                             Row(
@@ -466,7 +466,7 @@ fun AboutAppContent(
                             text = stringResource(R.string.about_tap_stage_hint),
                             fontFamily = SilkscreenFontFamily,
                             fontSize = 10.sp,
-                            color = if (colors.isPureDark) PureWhite.copy(alpha = 0.85f) else colors.mutedText,
+                            color = if (colors.isPureDark) colors.pureWhite.copy(alpha = 0.85f) else colors.mutedText,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -485,13 +485,13 @@ fun AboutAppContent(
                     val versionRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.95f)
                     val versionShape = RoundedCornerShape(22.dp)
                     val versionBg = when {
-                        colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                        colors.isPureDark -> Brush.verticalGradient(listOf(colors.pureBlack, colors.pureBlack))
                         colors.isDark -> Brush.linearGradient(listOf(Color(0xFF163245), Color(0xFF152033)))
                         else -> Brush.linearGradient(listOf(PixelCyanLight, Color(0xFFFFFFFF)))
                     }
                     val versionBorder by animateColorAsState(
                         targetValue = when {
-                            colors.isPureDark -> PureWhite
+                            colors.isPureDark -> colors.pureWhite
                             versionTapCount > 0 -> colors.cyan
                             else -> colors.cyan.copy(alpha = 0.38f)
                         },
@@ -505,7 +505,7 @@ fun AboutAppContent(
                             .testTag("about_version_card")
                             .softPixelShadow(
                                 cornerRadius = 22.dp,
-                                glowColor = if (colors.isPureDark) PureWhite else colors.cyan,
+                                glowColor = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                                 isPureDark = colors.isPureDark,
                                 alpha = if (versionTapCount > 0) 0.24f else 0.12f
                             )
@@ -541,7 +541,7 @@ fun AboutAppContent(
                                 PixelIcon(
                                     type = PixelIconType.SPARKLE,
                                     contentDescription = null,
-                                    tint = if (colors.isPureDark) PureWhite else colors.cyan,
+                                    tint = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -549,7 +549,7 @@ fun AboutAppContent(
                                     fontFamily = SilkscreenFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
-                                    color = if (colors.isPureDark) PureWhite else colors.mutedText,
+                                    color = if (colors.isPureDark) colors.pureWhite else colors.mutedText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -567,8 +567,8 @@ fun AboutAppContent(
                             if (versionTapCount == 0) {
                                 PixelBadge(
                                     text = stringResource(R.string.about_release_tag),
-                                    containerColor = if (colors.isPureDark) PureWhite else colors.surfaceCard,
-                                    contentColor = if (colors.isPureDark) PureBlack else colors.ink
+                                    containerColor = if (colors.isPureDark) colors.pureWhite else colors.surfaceCard,
+                                    contentColor = if (colors.isPureDark) colors.pureBlack else colors.ink
                                 )
                             } else {
                                 val remaining = (EASTER_EGG_REQUIRED_TAPS - versionTapCount).coerceAtLeast(1)
@@ -583,7 +583,7 @@ fun AboutAppContent(
                                                     .clip(RoundedCornerShape(3.dp))
                                                     .background(
                                                         when {
-                                                            colors.isPureDark -> if (filled) PureWhite else PureWhite.copy(alpha = 0.25f)
+                                                            colors.isPureDark -> if (filled) colors.pureWhite else colors.pureWhite.copy(alpha = 0.25f)
                                                             filled -> colors.cyan
                                                             else -> colors.border.copy(alpha = 0.16f)
                                                         }
@@ -600,7 +600,7 @@ fun AboutAppContent(
                                         fontFamily = SilkscreenFontFamily,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (colors.isPureDark) PureWhite else colors.cyan,
+                                        color = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -612,7 +612,7 @@ fun AboutAppContent(
                     // Created By xhyper Soft-Pixel Card
                     val creatorShape = RoundedCornerShape(22.dp)
                     val creatorBg = when {
-                        colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                        colors.isPureDark -> Brush.verticalGradient(listOf(colors.pureBlack, colors.pureBlack))
                         colors.isDark -> Brush.linearGradient(listOf(Color(0xFF391D2A), Color(0xFF1A1F33)))
                         else -> Brush.linearGradient(listOf(PixelCoralLight, PixelLavenderLight.copy(alpha = 0.65f)))
                     }
@@ -623,7 +623,7 @@ fun AboutAppContent(
                             .testTag("about_creator_card")
                             .softPixelShadow(
                                 cornerRadius = 22.dp,
-                                glowColor = if (colors.isPureDark) PureWhite else colors.coral,
+                                glowColor = if (colors.isPureDark) colors.pureWhite else colors.coral,
                                 isPureDark = colors.isPureDark,
                                 alpha = 0.12f
                             )
@@ -631,7 +631,7 @@ fun AboutAppContent(
                             .background(creatorBg)
                             .border(
                                 width = if (colors.isPureDark) 2.dp else 1.5.dp,
-                                color = if (colors.isPureDark) PureWhite else colors.coral.copy(alpha = 0.36f),
+                                color = if (colors.isPureDark) colors.pureWhite else colors.coral.copy(alpha = 0.36f),
                                 shape = creatorShape
                             )
                             .padding(14.dp)
@@ -647,7 +647,7 @@ fun AboutAppContent(
                                 PixelIcon(
                                     type = PixelIconType.HEADPHONES,
                                     contentDescription = null,
-                                    tint = if (colors.isPureDark) PureWhite else colors.coral,
+                                    tint = if (colors.isPureDark) colors.pureWhite else colors.coral,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -655,7 +655,7 @@ fun AboutAppContent(
                                     fontFamily = SilkscreenFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp,
-                                    color = if (colors.isPureDark) PureWhite else colors.mutedText,
+                                    color = if (colors.isPureDark) colors.pureWhite else colors.mutedText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -665,7 +665,7 @@ fun AboutAppContent(
                                 fontFamily = SilkscreenFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 24.sp,
-                                color = if (colors.isPureDark) PureWhite else colors.coral,
+                                color = if (colors.isPureDark) colors.pureWhite else colors.coral,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -694,26 +694,26 @@ fun AboutAppContent(
                             icon = PixelIconType.MUSIC_NOTE,
                             label = stringResource(R.string.about_spec_engine_label),
                             value = stringResource(R.string.about_spec_engine_val),
-                            accentBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                            accentBg = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                             accentFg = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.yellow
                                 else -> PixelInk
                             },
-                            glowAccent = if (colors.isPureDark) PureWhite else colors.yellow,
+                            glowAccent = if (colors.isPureDark) colors.pureWhite else colors.yellow,
                             modifier = Modifier.weight(1f)
                         )
                         SoftAboutSpecTile(
                             icon = PixelIconType.CLOUD_DONE,
                             label = stringResource(R.string.about_spec_offline_label),
                             value = stringResource(R.string.about_spec_offline_val),
-                            accentBg = if (colors.isPureDark) PureWhite else colors.mintLight,
+                            accentBg = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
                             accentFg = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.mint
                                 else -> PixelInk
                             },
-                            glowAccent = if (colors.isPureDark) PureWhite else colors.mint,
+                            glowAccent = if (colors.isPureDark) colors.pureWhite else colors.mint,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -725,26 +725,26 @@ fun AboutAppContent(
                             icon = PixelIconType.PALETTE,
                             label = stringResource(R.string.about_spec_themes_label),
                             value = stringResource(R.string.about_spec_themes_val),
-                            accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
+                            accentBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
                             accentFg = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.coral
                                 else -> PixelInk
                             },
-                            glowAccent = if (colors.isPureDark) PureWhite else colors.coral,
+                            glowAccent = if (colors.isPureDark) colors.pureWhite else colors.coral,
                             modifier = Modifier.weight(1f)
                         )
                         SoftAboutSpecTile(
                             icon = PixelIconType.LANGUAGE,
                             label = stringResource(R.string.about_spec_lang_label),
                             value = stringResource(R.string.about_spec_lang_val),
-                            accentBg = if (colors.isPureDark) PureWhite else colors.cyanLight,
+                            accentBg = if (colors.isPureDark) colors.pureWhite else colors.cyanLight,
                             accentFg = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.cyan
                                 else -> PixelInk
                             },
-                            glowAccent = if (colors.isPureDark) PureWhite else colors.cyan,
+                            glowAccent = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -761,12 +761,12 @@ fun AboutAppContent(
                         .fillMaxWidth()
                         .clip(footerShape)
                         .background(
-                            if (colors.isPureDark) PureBlack
+                            if (colors.isPureDark) colors.pureBlack
                             else colors.surfaceCard.copy(alpha = 0.92f)
                         )
                         .border(
                             width = if (colors.isPureDark) 2.dp else 1.2.dp,
-                            color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                            color = if (colors.isPureDark) colors.pureWhite else colors.border.copy(alpha = 0.14f),
                             shape = footerShape
                         )
                         .padding(vertical = 12.dp, horizontal = 16.dp),
@@ -776,7 +776,7 @@ fun AboutAppContent(
                     PixelIcon(
                         type = PixelIconType.HEART_FILLED,
                         contentDescription = null,
-                        tint = if (colors.isPureDark) PureWhite else colors.coral.copy(alpha = 0.55f + 0.45f * auraPulse),
+                        tint = if (colors.isPureDark) colors.pureWhite else colors.coral.copy(alpha = 0.55f + 0.45f * auraPulse),
                         modifier = Modifier
                             .padding(end = 8.dp)
                             .size(14.dp)
@@ -828,10 +828,10 @@ private fun SoftAboutSpecTile(
                 alpha = 0.08f
             )
             .clip(tileShape)
-            .background(if (colors.isPureDark) PureBlack else colors.surfaceCard)
+            .background(if (colors.isPureDark) colors.pureBlack else colors.surfaceCard)
             .border(
                 width = if (colors.isPureDark) 2.dp else 1.2.dp,
-                color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                color = if (colors.isPureDark) colors.pureWhite else colors.border.copy(alpha = 0.14f),
                 shape = tileShape
             )
             .padding(12.dp)
@@ -848,7 +848,7 @@ private fun SoftAboutSpecTile(
                     .background(accentBg)
                     .border(
                         width = 1.dp,
-                        color = if (colors.isPureDark) PureWhite else glowAccent.copy(alpha = 0.35f),
+                        color = if (colors.isPureDark) colors.pureWhite else glowAccent.copy(alpha = 0.35f),
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -893,7 +893,7 @@ private fun Modifier.softPixelShadow(
     val rad = cornerRadius.toPx()
     if (isPureDark) {
         drawRoundRect(
-            color = PureWhite.copy(alpha = 0.25f),
+            color = glowColor.copy(alpha = 0.25f),
             topLeft = Offset(3.dp.toPx(), 4.dp.toPx()),
             size = size,
             cornerRadius = CornerRadius(rad, rad)

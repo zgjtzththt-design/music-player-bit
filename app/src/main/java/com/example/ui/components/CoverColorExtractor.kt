@@ -131,8 +131,8 @@ private fun fallbackTrackPalette(
 ): ExtractedCoverPalette {
     if (colors.isPureDark) {
         return ExtractedCoverPalette(
-            primary = PureBlack,
-            secondary = PureWhite,
+            primary = colors.pureBlack,
+            secondary = colors.pureWhite,
             hasCoverArt = false
         )
     }
@@ -172,10 +172,10 @@ fun rememberTrackCoverPalette(track: TrackEntity?): ExtractedCoverPalette {
         initialValue = initialFallback,
         key1 = track?.id,
         key2 = track?.coverArtPath,
-        key3 = "${track?.bundledCoverResName}_${track?.accentColorIndex}_${colors.isDark}_${colors.isPureDark}"
+        key3 = "${track?.bundledCoverResName}_${track?.accentColorIndex}_${colors.isDark}_${colors.isPureDark}_${colors.pureBlack}_${colors.pureWhite}"
     ) {
         if (colors.isPureDark) {
-            value = ExtractedCoverPalette(PureBlack, PureWhite, hasCoverArt = false)
+            value = ExtractedCoverPalette(colors.pureBlack, colors.pureWhite, hasCoverArt = false)
             return@produceState
         }
 

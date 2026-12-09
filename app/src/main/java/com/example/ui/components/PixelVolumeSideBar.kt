@@ -167,12 +167,12 @@ fun PixelVolumeSideBar(
                     PixelBadge(
                         text = "$percent%",
                         containerColor = when {
-                            colors.isPureDark -> PureWhite
+                            colors.isPureDark -> colors.pureWhite
                             clampedVol == 0 -> colors.coralLight
                             else -> colors.yellowLight
                         },
                         contentColor = when {
-                            colors.isPureDark -> PureBlack
+                            colors.isPureDark -> colors.pureBlack
                             clampedVol == 0 -> colors.coral
                             else -> colors.ink
                         }
@@ -192,7 +192,7 @@ fun PixelVolumeSideBar(
                             .minimumInteractiveComponentSize()
                             .size(48.dp, 36.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (colors.isPureDark) PureBlack else colors.folderSurface)
+                            .background(if (colors.isPureDark) colors.pureBlack else colors.folderSurface)
                             .border(1.5.dp, colors.border, RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = upRecoil.interactionSource,
@@ -223,7 +223,7 @@ fun PixelVolumeSideBar(
                             .width(44.dp)
                             .height(172.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (colors.isPureDark) PureBlack else colors.surfaceCard)
+                            .background(if (colors.isPureDark) colors.pureBlack else colors.surfaceCard)
                             .border(2.dp, colors.border, RoundedCornerShape(8.dp))
                             .semantics {
                                 progressBarRangeInfo = ProgressBarRangeInfo(
@@ -268,7 +268,7 @@ fun PixelVolumeSideBar(
                                 // Bottom to top
                                 val top = size.height - (i + 1) * segH - i * gap
                                 val segColor = when {
-                                    colors.isPureDark -> if (isLit) PureWhite else PureBlack
+                                    colors.isPureDark -> if (isLit) colors.pureWhite else colors.pureBlack
                                     !isLit -> colors.surfaceTint
                                     i >= segmentCount - 2 -> colors.coral
                                     i >= segmentCount - 5 -> colors.yellow
@@ -308,7 +308,7 @@ fun PixelVolumeSideBar(
                             .minimumInteractiveComponentSize()
                             .size(48.dp, 36.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (colors.isPureDark) PureBlack else colors.folderSurface)
+                            .background(if (colors.isPureDark) colors.pureBlack else colors.folderSurface)
                             .border(1.5.dp, colors.border, RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = downRecoil.interactionSource,
@@ -328,12 +328,12 @@ fun PixelVolumeSideBar(
                     // Mute/Unmute speaker icon toggle (48dp touch target)
                     val muteRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.85f)
                     val muteBg = when {
-                        colors.isPureDark -> if (clampedVol == 0) PureWhite else PureBlack
+                        colors.isPureDark -> if (clampedVol == 0) colors.pureWhite else colors.pureBlack
                         clampedVol == 0 -> colors.coral
                         else -> colors.cyanLight
                     }
                     val muteTint = when {
-                        colors.isPureDark -> if (clampedVol == 0) PureBlack else PureWhite
+                        colors.isPureDark -> if (clampedVol == 0) colors.pureBlack else colors.pureWhite
                         clampedVol == 0 -> Color.White
                         else -> colors.ink
                     }

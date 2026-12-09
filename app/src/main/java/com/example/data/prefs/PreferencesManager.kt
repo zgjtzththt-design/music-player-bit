@@ -42,6 +42,8 @@ class PreferencesManager(private val context: Context) {
         val FX_BASS_BOOST = intPreferencesKey("fx_bass_boost")
         val FX_SPEED = floatPreferencesKey("fx_speed")
         val FX_PITCH = floatPreferencesKey("fx_pitch")
+        val CUSTOM_BLACK_ARGB = intPreferencesKey("custom_black_argb")
+        val CUSTOM_WHITE_ARGB = intPreferencesKey("custom_white_argb")
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -100,6 +102,14 @@ class PreferencesManager(private val context: Context) {
 
     val onboardingCompletedFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
+
+    val customBlackArgbFlow: Flow<Int?> = context.dataStore.data.map { prefs ->
+        prefs[Keys.CUSTOM_BLACK_ARGB]
+    }
+
+    val customWhiteArgbFlow: Flow<Int?> = context.dataStore.data.map { prefs ->
+        prefs[Keys.CUSTOM_WHITE_ARGB]
     }
 
     val audioFxFlow: Flow<AudioFxConfig> = context.dataStore.data.map { prefs ->
@@ -188,6 +198,33 @@ class PreferencesManager(private val context: Context) {
             prefs[Keys.FX_BASS_BOOST] = config.bassBoostStrength.coerceIn(0, 1000)
             prefs[Keys.FX_SPEED] = config.speed.coerceIn(0.6f, 2.0f)
             prefs[Keys.FX_PITCH] = config.pitch.coerceIn(0.6f, 1.6f)
+        }
+    }
+
+    suspend fun setCustomBlackArgb(argb: Int?) {
+        context.dataStore.edit { prefs ->
+            if (argb == null) {
+                prefs.remove(Keys.CUSTOM_BLACK_ARGB)
+            } else {
+                prefs[Keys.CUSTOM_BLACK_ARGB] = argb
+            }
+        }
+    }
+
+    suspend fun setCustomWhiteArgb(argb: Int?) {
+        context.dataStore.edit { prefs ->
+            if (argb == null) {
+                prefs.remove(Keys.CUSTOM_WHITE_ARGB)
+            } else {
+                prefs[Keys.CUSTOM_WHITE_ARGB] = argb
+            }
+        }
+    }
+
+    suspend fun resetCustomBlackAndWhite() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.CUSTOM_BLACK_ARGB)
+            prefs.remove(Keys.CUSTOM_WHITE_ARGB)
         }
     }
 }

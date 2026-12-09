@@ -344,12 +344,12 @@ private fun FilterChipPixel(
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
     val shape = RoundedCornerShape(8.dp)
     val targetBg = when {
-        colors.isPureDark -> if (selected) PureWhite else PureBlack
+        colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
         selected -> colors.yellow
         else -> colors.cyanLight.copy(alpha = 0.7f)
     }
     val targetText = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite
+        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
         selected -> PixelInk
         else -> colors.ink
     }

@@ -289,7 +289,7 @@ fun PlaylistDetailScreen(
                 PixelEntranceBox(index = index, modifier = Modifier.animateItem()) {
                     PixelCard(
                         containerColor = when {
-                            colors.isPureDark -> PureBlack
+                            colors.isPureDark -> colors.pureBlack
                             isCurrent -> colors.cyanLight
                             else -> colors.surfaceCard
                         },
@@ -342,7 +342,7 @@ fun PlaylistDetailScreen(
                                         contentDescription = stringResource(R.string.move_up),
                                         tint = when {
                                             index > 0 -> colors.ink
-                                            colors.isPureDark -> PureBlack
+                                            colors.isPureDark -> colors.pureBlack
                                             else -> colors.mutedText.copy(alpha = 0.35f)
                                         },
                                         modifier = Modifier.size(18.dp)
@@ -357,7 +357,7 @@ fun PlaylistDetailScreen(
                                         contentDescription = stringResource(R.string.move_down),
                                         tint = when {
                                             index < tracks.lastIndex -> colors.ink
-                                            colors.isPureDark -> PureBlack
+                                            colors.isPureDark -> colors.pureBlack
                                             else -> colors.mutedText.copy(alpha = 0.35f)
                                         },
                                         modifier = Modifier.size(18.dp)

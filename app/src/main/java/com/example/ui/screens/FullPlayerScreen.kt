@@ -193,7 +193,7 @@ fun FullPlayerScreen(
     )
 
     val backgroundModifier = if (colors.isPureDark) {
-        Modifier.background(PureBlack)
+        Modifier.background(colors.pureBlack)
     } else {
         val topMix = lerp(colors.skyBgGlow, blendedPrimary, if (colors.isDark) 0.56f else 0.44f)
         val midMix = lerp(colors.skyBg, blendedSecondary, if (colors.isDark) 0.40f else 0.34f)
@@ -415,7 +415,7 @@ fun FullPlayerScreen(
                                 val active = index == playback.currentIndex
                                 PixelCard(
                                     containerColor = when {
-                                        colors.isPureDark -> PureBlack
+                                        colors.isPureDark -> colors.pureBlack
                                         active -> colors.cyanLight
                                         else -> colors.surfaceCard
                                     },
@@ -467,7 +467,7 @@ fun FullPlayerScreen(
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
                         val heroCardContainer = if (colors.isPureDark) {
-                            PureBlack
+                            colors.pureBlack
                         } else {
                             lerp(colors.creamSurface, blendedPrimary, if (colors.isDark) 0.28f else 0.20f)
                         }
@@ -536,7 +536,7 @@ fun FullPlayerScreen(
                                     .fillMaxWidth()
                                     .then(
                                         if (colors.isPureDark) {
-                                            Modifier.background(PureBlack)
+                                            Modifier.background(colors.pureBlack)
                                         } else {
                                             Modifier
                                                 .background(
@@ -754,7 +754,7 @@ fun FullPlayerScreen(
                                     .clip(fxPillShape)
                                     .background(
                                         when {
-                                            colors.isPureDark -> if (fxActive) PureWhite else PureBlack
+                                            colors.isPureDark -> if (fxActive) colors.pureWhite else colors.pureBlack
                                             fxActive -> colors.cyanLight
                                             else -> colors.surfaceCard
                                         }
@@ -776,7 +776,7 @@ fun FullPlayerScreen(
                                     type = PixelIconType.EQUALIZER,
                                     contentDescription = stringResource(R.string.fx_studio_title),
                                     tint = when {
-                                        colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                        colors.isPureDark -> if (fxActive) colors.pureBlack else colors.pureWhite
                                         fxActive && colors.isDark -> colors.cyan
                                         else -> colors.ink
                                     },
@@ -787,7 +787,7 @@ fun FullPlayerScreen(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = when {
-                                        colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                        colors.isPureDark -> if (fxActive) colors.pureBlack else colors.pureWhite
                                         else -> colors.ink
                                     }
                                 )
@@ -796,7 +796,7 @@ fun FullPlayerScreen(
                                         text = String.format(Locale.US, "• %.2fx", audioFx.speed),
                                         style = PixelTimerTextStyle,
                                         color = when {
-                                            colors.isPureDark -> if (fxActive) PureBlack else PureWhite
+                                            colors.isPureDark -> if (fxActive) colors.pureBlack else colors.pureWhite
                                             else -> colors.coral
                                         }
                                     )

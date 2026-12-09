@@ -168,7 +168,7 @@ fun AnimatedPixelArtWidget(
                     // 3 Frequency-Reactive Pixel LEDs (Bass, Mid, Treble)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val ledColors = if (colors.isPureDark) {
-                            listOf(PureWhite, PureWhite, PureWhite)
+                            listOf(colors.pureWhite, colors.pureWhite, colors.pureWhite)
                         } else {
                             listOf(colors.coral, colors.yellow, colors.mint)
                         }
@@ -202,12 +202,12 @@ fun AnimatedPixelArtWidget(
                         if (isPlaying) R.string.pixel_widget_playing else R.string.pixel_widget_idle
                     ),
                     containerColor = when {
-                        colors.isPureDark -> if (isPlaying) PureWhite else PureBlack
+                        colors.isPureDark -> if (isPlaying) colors.pureWhite else colors.pureBlack
                         isPlaying -> colors.mintLight
                         else -> colors.yellowLight
                     },
                     contentColor = when {
-                        colors.isPureDark -> if (isPlaying) PureBlack else PureWhite
+                        colors.isPureDark -> if (isPlaying) colors.pureBlack else colors.pureWhite
                         isPlaying && colors.isDark -> colors.mint
                         !isPlaying && colors.isDark -> colors.yellow
                         else -> PixelInk
@@ -227,7 +227,7 @@ fun AnimatedPixelArtWidget(
                         scaleY = stageBounce.value * beatScale
                     }
                     .clip(stageShape)
-                    .background(if (colors.isPureDark) PureBlack else Color(0xFF0A111E))
+                    .background(if (colors.isPureDark) colors.pureBlack else Color(0xFF0A111E))
                     .border(2.dp, colors.border, stageShape)
                     .semantics {
                         contentDescription = stageCd
@@ -307,7 +307,7 @@ fun AnimatedPixelArtWidget(
                         val (ox, oy) = tapGridOrigin
                         val radius = (1f + burst * 9f).roundToInt()
                         val sparkleColor = when {
-                            colors.isPureDark -> PureWhite
+                            colors.isPureDark -> colors.pureWhite
                             burst < 0.40f -> colors.yellow
                             burst < 0.70f -> colors.coral
                             else -> colors.cyan
@@ -330,8 +330,8 @@ fun AnimatedPixelArtWidget(
                             }
                         }
                         if (burst < 0.55f) {
-                            drawPixelRect(ox - 1, oy, 3, 1, cellW, cellH, if (colors.isPureDark) PureWhite else colors.coral)
-                            drawPixelRect(ox, oy - 1, 1, 3, cellW, cellH, if (colors.isPureDark) PureWhite else colors.coral)
+                            drawPixelRect(ox - 1, oy, 3, 1, cellW, cellH, if (colors.isPureDark) colors.pureWhite else colors.coral)
+                            drawPixelRect(ox, oy - 1, 1, 3, cellW, cellH, if (colors.isPureDark) colors.pureWhite else colors.coral)
                         }
                     }
                 }
@@ -343,16 +343,16 @@ fun AnimatedPixelArtWidget(
                         .padding(8.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(
-                            if (colors.isPureDark) PureBlack.copy(alpha = 0.85f)
+                            if (colors.isPureDark) colors.pureBlack.copy(alpha = 0.85f)
                             else Color(0xFF0B111C).copy(alpha = 0.72f)
                         )
-                        .border(1.dp, if (colors.isPureDark) PureWhite else colors.cyan.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                        .border(1.dp, if (colors.isPureDark) colors.pureWhite else colors.cyan.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.pixel_widget_tap_hint),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (colors.isPureDark) PureWhite else Color.White.copy(alpha = 0.88f)
+                        color = if (colors.isPureDark) colors.pureWhite else Color.White.copy(alpha = 0.88f)
                     )
                 }
             }
@@ -460,7 +460,7 @@ private fun LiveSpectrumMiniBars(
         val blockHeight = (size.height - blockGap * (blockCount - 1)) / blockCount
 
         val barColors = if (colors.isPureDark) {
-            listOf(PureWhite)
+            listOf(colors.pureWhite)
         } else {
             listOf(colors.cyan, colors.coral, colors.yellow, colors.mint, colors.cyan, colors.coral)
         }
@@ -504,7 +504,7 @@ private fun SceneChip(
 
     val bg by animateColorAsState(
         targetValue = when {
-            colors.isPureDark -> if (selected) PureWhite else PureBlack
+            colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
             selected -> colors.cyanLight
             else -> colors.surfaceCard
         },
@@ -512,11 +512,11 @@ private fun SceneChip(
         label = "scene_chip_bg"
     )
     val fg = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite
+        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
         else -> colors.ink
     }
     val iconTint = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite
+        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
         selected -> colors.cyan
         else -> colors.mutedText
     }
@@ -619,7 +619,7 @@ private fun DrawScope.drawStarField(
             val brightness = (0.25f + 0.50f * wave + trebleBoost * 0.35f).coerceIn(0f, 1f)
             val color = if (idx % 2 == 0) starPrimary else starSecondary
             val c = if (pureDark) {
-                PureWhite.copy(alpha = if (brightness > 0.45f) 1f else 0.35f)
+                starPrimary.copy(alpha = if (brightness > 0.45f) 1f else 0.35f)
             } else {
                 color.copy(alpha = brightness)
             }
@@ -648,21 +648,21 @@ private fun DrawScope.drawDjCatScene(
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val bgNight = if (pure) PureBlack else Color(0xFF0A1222)
-    val bgUpper = if (pure) PureBlack else Color(0xFF101C33)
-    val bgFloor = if (pure) PureBlack else Color(0xFF16243E)
+    val bgNight = if (pure) colors.pureBlack else Color(0xFF0A1222)
+    val bgUpper = if (pure) colors.pureBlack else Color(0xFF101C33)
+    val bgFloor = if (pure) colors.pureBlack else Color(0xFF16243E)
 
-    val catOutline = if (pure) PureWhite else Color(0xFF5A3E2B)
-    val catFur = if (pure) PureWhite else Color(0xFFFFF4DA)
-    val catShade = if (pure) PureWhite else Color(0xFFF2CC96)
-    val headphoneBand = if (pure) PureWhite else colors.cyan
-    val accentCoral = if (pure) PureWhite else colors.coral
-    val accentYellow = if (pure) PureWhite else colors.yellow
-    val accentMint = if (pure) PureWhite else colors.mint
-    val deskBody = if (pure) PureBlack else Color(0xFF23324D)
-    val deskHighlight = if (pure) PureWhite else Color(0xFF3B4F75)
-    val vinylColor = if (pure) PureBlack else Color(0xFF0B0F18)
-    val speakerCabinet = if (pure) PureBlack else Color(0xFF1D2940)
+    val catOutline = if (pure) colors.pureWhite else Color(0xFF5A3E2B)
+    val catFur = if (pure) colors.pureWhite else Color(0xFFFFF4DA)
+    val catShade = if (pure) colors.pureWhite else Color(0xFFF2CC96)
+    val headphoneBand = if (pure) colors.pureWhite else colors.cyan
+    val accentCoral = if (pure) colors.pureWhite else colors.coral
+    val accentYellow = if (pure) colors.pureWhite else colors.yellow
+    val accentMint = if (pure) colors.pureWhite else colors.mint
+    val deskBody = if (pure) colors.pureBlack else Color(0xFF23324D)
+    val deskHighlight = if (pure) colors.pureWhite else Color(0xFF3B4F75)
+    val vinylColor = if (pure) colors.pureBlack else Color(0xFF0B0F18)
+    val speakerCabinet = if (pure) colors.pureBlack else Color(0xFF1D2940)
 
     val bass = if (isPlaying) spectrum.bass else 0f
     val mid = if (isPlaying) spectrum.mid else 0f
@@ -675,7 +675,7 @@ private fun DrawScope.drawDjCatScene(
     drawPixelRect(0, 25, cols, rows - 25, cellW, cellH, bgFloor)
     drawPixelRect(
         0, 25, cols, 1, cellW, cellH,
-        if (pure) PureWhite else headphoneBand.copy(alpha = 0.28f + bass * 0.55f)
+        if (pure) colors.pureWhite else headphoneBand.copy(alpha = 0.28f + bass * 0.55f)
     )
 
     if (!pure && isPlaying && (bass > 0.15f || beat > 0.15f)) {
@@ -694,17 +694,17 @@ private fun DrawScope.drawDjCatScene(
     listOf(2, 54).forEach { sx ->
         drawPixelRect(sx, 11, 8, 14, cellW, cellH, speakerCabinet)
         if (pure) {
-            drawPixelRect(sx, 11, 8, 1, cellW, cellH, PureWhite)
-            drawPixelRect(sx, 24, 8, 1, cellW, cellH, PureWhite)
-            drawPixelRect(sx, 11, 1, 14, cellW, cellH, PureWhite)
-            drawPixelRect(sx + 7, 11, 1, 14, cellW, cellH, PureWhite)
+            drawPixelRect(sx, 11, 8, 1, cellW, cellH, colors.pureWhite)
+            drawPixelRect(sx, 24, 8, 1, cellW, cellH, colors.pureWhite)
+            drawPixelRect(sx, 11, 1, 14, cellW, cellH, colors.pureWhite)
+            drawPixelRect(sx + 7, 11, 1, 14, cellW, cellH, colors.pureWhite)
         } else {
             drawPixelRect(sx, 11, 8, 1, cellW, cellH, deskHighlight)
             drawPixelRect(sx + 1, 12, 6, 12, cellW, cellH, Color(0xFF131B2B))
         }
 
         // Top Tweeter Cone (pulses with Treble)
-        val tweeterGlow = if (pure) PureWhite else if (treble > 0.35f) accentYellow else headphoneBand
+        val tweeterGlow = if (pure) colors.pureWhite else if (treble > 0.35f) accentYellow else headphoneBand
         drawPixelRect(sx + 3, 13, 2, 2, cellW, cellH, tweeterGlow)
         if (isPlaying && treble > 0.42f) {
             drawPixel(sx + 2, 13, cellW, cellH, tweeterGlow.copy(alpha = 0.6f))
@@ -712,14 +712,14 @@ private fun DrawScope.drawDjCatScene(
         }
 
         // Bottom Woofer Cone (expands with Bass / Beat!)
-        val coneColor = if (pure) PureWhite else if (wooferExpand) accentCoral else headphoneBand
+        val coneColor = if (pure) colors.pureWhite else if (wooferExpand) accentCoral else headphoneBand
         if (wooferExpand) {
             drawPixelRect(sx + 1, 17, 6, 6, cellW, cellH, coneColor)
             drawPixelRect(sx + 2, 18, 4, 4, cellW, cellH, Color(0xFF0A101B))
-            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) PureWhite else accentYellow)
+            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) colors.pureWhite else accentYellow)
         } else {
             drawPixelRect(sx + 2, 18, 4, 4, cellW, cellH, coneColor)
-            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) PureBlack else Color(0xFF0A101B))
+            drawPixelRect(sx + 3, 19, 2, 2, cellW, cellH, if (pure) colors.pureBlack else Color(0xFF0A101B))
         }
     }
 
@@ -759,7 +759,7 @@ private fun DrawScope.drawDjCatScene(
     }
 
     // Glowing Headphone Earcups (flash brighter on bass/beat!)
-    val cupColor = if (pure) PureWhite else if (bass > 0.45f || beat > 0.45f) accentYellow else accentCoral
+    val cupColor = if (pure) colors.pureWhite else if (bass > 0.45f || beat > 0.45f) accentYellow else accentCoral
     drawPixelRect(cx, cy + 4, 2, 4, cellW, cellH, cupColor)
     drawPixelRect(cx + 12, cy + 4, 2, 4, cellW, cellH, cupColor)
     drawPixelRect(cx + 1, cy + 5, 1, 2, cellW, cellH, headphoneBand)
@@ -770,7 +770,7 @@ private fun DrawScope.drawDjCatScene(
     drawPixel(cx + 11, cy + 7, cellW, cellH, catOutline)
 
     // Expressive Eyes & Nose
-    val eyeColor = if (pure) PureBlack else PixelInk
+    val eyeColor = if (pure) colors.pureBlack else PixelInk
     when {
         blink -> {
             drawPixelRect(cx + 4, cy + 6, 2, 1, cellW, cellH, catShade)
@@ -789,8 +789,8 @@ private fun DrawScope.drawDjCatScene(
             drawPixelRect(cx + 4, cy + 5, 2, 2, cellW, cellH, eyeColor)
             drawPixelRect(cx + 8, cy + 5, 2, 2, cellW, cellH, eyeColor)
             // Eye shine glints
-            drawPixel(cx + 4, cy + 5, cellW, cellH, PureWhite)
-            drawPixel(cx + 8, cy + 5, cellW, cellH, PureWhite)
+            drawPixel(cx + 4, cy + 5, cellW, cellH, colors.pureWhite)
+            drawPixel(cx + 8, cy + 5, cellW, cellH, colors.pureWhite)
         }
     }
     // Nose & cute ":3" smile
@@ -799,7 +799,7 @@ private fun DrawScope.drawDjCatScene(
     drawPixel(cx + 8, cy + 8, cellW, cellH, eyeColor)
 
     // Cat Torso / Hoodie & Beat-Sync Paws
-    drawPixelRect(cx + 3, cy + 10, 8, 4, cellW, cellH, if (pure) PureWhite else headphoneBand)
+    drawPixelRect(cx + 3, cy + 10, 8, 4, cellW, cellH, if (pure) colors.pureWhite else headphoneBand)
     drawPixelRect(cx + 5, cy + 10, 4, 4, cellW, cellH, catShade)
     val leftPawLift = if (isPlaying && (((cycle * 4f).toInt() % 2 == 0) || beat > 0.55f)) 1 else 0
     val rightPawLift = if (isPlaying && (((cycle * 4f).toInt() % 2 == 1) || bass > 0.55f)) 1 else 0
@@ -810,15 +810,15 @@ private fun DrawScope.drawDjCatScene(
     drawPixelRect(12, 16, 40, 8, cellW, cellH, deskBody)
     drawPixelRect(12, 16, 40, 1, cellW, cellH, deskHighlight)
     if (pure) {
-        drawPixelRect(12, 23, 40, 1, cellW, cellH, PureWhite)
-        drawPixelRect(12, 16, 1, 8, cellW, cellH, PureWhite)
-        drawPixelRect(51, 16, 1, 8, cellW, cellH, PureWhite)
+        drawPixelRect(12, 23, 40, 1, cellW, cellH, colors.pureWhite)
+        drawPixelRect(12, 16, 1, 8, cellW, cellH, colors.pureWhite)
+        drawPixelRect(51, 16, 1, 8, cellW, cellH, colors.pureWhite)
     }
 
     val spinFrame = if (isPlaying) ((cycle * 8f).toInt() % 4) else 0
     listOf(14, 41).forEachIndexed { idx, vx ->
         // Turntable Platter Base
-        drawPixelRect(vx, 17, 9, 6, cellW, cellH, if (pure) PureWhite else Color(0xFF151E30))
+        drawPixelRect(vx, 17, 9, 6, cellW, cellH, if (pure) colors.pureWhite else Color(0xFF151E30))
         drawPixelRect(vx + 1, 18, 7, 4, cellW, cellH, vinylColor)
         // Vinyl Center Label
         drawPixelRect(vx + 4, 19, 1, 2, cellW, cellH, accentCoral)
@@ -828,22 +828,22 @@ private fun DrawScope.drawDjCatScene(
         drawPixel(vx + gx, 17 + gy, cellW, cellH, headphoneBand)
         // Metallic Tonearm
         val armX = if (idx == 0) vx + 8 else vx
-        drawPixelRect(armX, 17, 1, 4, cellW, cellH, if (pure) PureBlack else accentYellow)
+        drawPixelRect(armX, 17, 1, 4, cellW, cellH, if (pure) colors.pureBlack else accentYellow)
     }
 
     // Center Mixer with Live Frequency Meters (Bass L, Treble R)
-    drawPixelRect(25, 17, 14, 6, cellW, cellH, if (pure) PureBlack else Color(0xFF121A2A))
+    drawPixelRect(25, 17, 14, 6, cellW, cellH, if (pure) colors.pureBlack else Color(0xFF121A2A))
     val leftMeter = if (isPlaying) (1 + (bass * 4f).roundToInt()).coerceIn(1, 4) else 1
     val rightMeter = if (isPlaying) (1 + (treble * 4f).roundToInt()).coerceIn(1, 4) else 1
     for (m in 0 until leftMeter) {
-        drawPixel(27, 21 - m, cellW, cellH, if (pure) PureWhite else if (m == 3) accentCoral else accentMint)
+        drawPixel(27, 21 - m, cellW, cellH, if (pure) colors.pureWhite else if (m == 3) accentCoral else accentMint)
     }
     for (m in 0 until rightMeter) {
-        drawPixel(36, 21 - m, cellW, cellH, if (pure) PureWhite else if (m == 3) accentCoral else headphoneBand)
+        drawPixel(36, 21 - m, cellW, cellH, if (pure) colors.pureWhite else if (m == 3) accentCoral else headphoneBand)
     }
     // Crossfader sliding with Mid energy
     val faderPos = 29 + (if (isPlaying) (mid * 5f).roundToInt().coerceIn(0, 5) else 2)
-    drawPixelRect(29, 21, 6, 1, cellW, cellH, if (pure) PureWhite else deskHighlight)
+    drawPixelRect(29, 21, 6, 1, cellW, cellH, if (pure) colors.pureWhite else deskHighlight)
     drawPixelRect(faderPos, 20, 1, 3, cellW, cellH, accentYellow)
 
     // 5. Treble-Synced Floating Music Notes
@@ -878,7 +878,7 @@ private fun DrawScope.drawDjCatScene(
             1
         }
         val barColor = when {
-            pure -> PureWhite
+            pure -> colors.pureWhite
             b < 4 -> accentCoral
             b < 8 -> accentYellow
             else -> headphoneBand
@@ -889,7 +889,7 @@ private fun DrawScope.drawDjCatScene(
         // Floating peak cap 1px above hot frequency bands
         if (isPlaying && level > 0.35f) {
             val peakY = (34 - barH - 1).coerceAtLeast(26)
-            drawPixelRect(bx, peakY, barWidth, 1, cellW, cellH, if (pure) PureWhite else accentMint)
+            drawPixelRect(bx, peakY, barWidth, 1, cellW, cellH, if (pure) colors.pureWhite else accentMint)
         }
     }
 }
@@ -906,14 +906,14 @@ private fun DrawScope.drawRetroTapeScene(
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val bgColor = if (pure) PureBlack else Color(0xFF0C1424)
-    val shellOuter = if (pure) PureWhite else Color(0xFF334566)
-    val shellInner = if (pure) PureBlack else Color(0xFF1A253B)
-    val labelTop = if (pure) PureWhite else colors.coral
-    val labelMid = if (pure) PureBlack else colors.yellow
-    val windowBg = if (pure) PureBlack else Color(0xFF070C15)
-    val spoolRing = if (pure) PureWhite else colors.cyan
-    val vuMint = if (pure) PureWhite else colors.mint
+    val bgColor = if (pure) colors.pureBlack else Color(0xFF0C1424)
+    val shellOuter = if (pure) colors.pureWhite else Color(0xFF334566)
+    val shellInner = if (pure) colors.pureBlack else Color(0xFF1A253B)
+    val labelTop = if (pure) colors.pureWhite else colors.coral
+    val labelMid = if (pure) colors.pureBlack else colors.yellow
+    val windowBg = if (pure) colors.pureBlack else Color(0xFF070C15)
+    val spoolRing = if (pure) colors.pureWhite else colors.cyan
+    val vuMint = if (pure) colors.pureWhite else colors.mint
 
     val bass = if (isPlaying) spectrum.bass else 0f
     val mid = if (isPlaying) spectrum.mid else 0f
@@ -923,10 +923,10 @@ private fun DrawScope.drawRetroTapeScene(
     drawStarField(cols, rows - 8, cellW, cellH, twinkle, treble, pure, labelMid, spoolRing)
 
     // 1. Top Live Frequency Oscilloscope Waveform (rows 2..6, x=11..52)
-    drawPixelRect(11, 2, 42, 5, cellW, cellH, if (pure) PureBlack else Color(0xFF070B14))
+    drawPixelRect(11, 2, 42, 5, cellW, cellH, if (pure) colors.pureBlack else Color(0xFF070B14))
     if (pure) {
-        drawPixelRect(11, 2, 42, 1, cellW, cellH, PureWhite)
-        drawPixelRect(11, 6, 42, 1, cellW, cellH, PureWhite)
+        drawPixelRect(11, 2, 42, 1, cellW, cellH, colors.pureWhite)
+        drawPixelRect(11, 6, 42, 1, cellW, cellH, colors.pureWhite)
     }
     for (x in 12..51) {
         val norm = (x - 12) / 39f
@@ -935,7 +935,7 @@ private fun DrawScope.drawRetroTapeScene(
         val oscWave = sin(twinkle * 3f + x * 0.45f)
         val dy = if (isPlaying) (oscWave * (0.4f + bandVal * 1.8f)).roundToInt().coerceIn(-2, 2) else 0
         val waveColor = when {
-            pure -> PureWhite
+            pure -> colors.pureWhite
             bandVal > 0.65f -> labelTop
             bandVal > 0.30f -> labelMid
             else -> spoolRing
@@ -960,38 +960,38 @@ private fun DrawScope.drawRetroTapeScene(
     drawPixelRect(16, 11, 32, 3, cellW, cellH, labelTop)
     drawPixelRect(16, 14, 32, 1, cellW, cellH, labelMid)
     // Micro Pixel Title Marks on Label
-    drawPixelRect(18, 12, 8, 1, cellW, cellH, if (pure) PureBlack else PureWhite)
-    drawPixelRect(28, 12, 5, 1, cellW, cellH, if (pure) PureBlack else PureWhite.copy(alpha = 0.7f))
-    drawPixelRect(43, 12, 3, 1, cellW, cellH, if (pure) PureBlack else labelMid)
+    drawPixelRect(18, 12, 8, 1, cellW, cellH, if (pure) colors.pureBlack else colors.pureWhite)
+    drawPixelRect(28, 12, 5, 1, cellW, cellH, if (pure) colors.pureBlack else colors.pureWhite.copy(alpha = 0.7f))
+    drawPixelRect(43, 12, 3, 1, cellW, cellH, if (pure) colors.pureBlack else labelMid)
 
     // Transparent Tape Window (x=17..46, y=16..21)
     drawPixelRect(17, 16, 30, 6, cellW, cellH, windowBg)
     if (pure) {
-        drawPixelRect(17, 16, 30, 1, cellW, cellH, PureWhite)
-        drawPixelRect(17, 21, 30, 1, cellW, cellH, PureWhite)
+        drawPixelRect(17, 16, 30, 1, cellW, cellH, colors.pureWhite)
+        drawPixelRect(17, 21, 30, 1, cellW, cellH, colors.pureWhite)
     }
     // Glass diagonal pixel reflection inside window
     if (!pure) {
-        drawPixel(29, 17, cellW, cellH, PureWhite.copy(alpha = 0.25f))
-        drawPixel(30, 18, cellW, cellH, PureWhite.copy(alpha = 0.25f))
-        drawPixel(31, 19, cellW, cellH, PureWhite.copy(alpha = 0.25f))
+        drawPixel(29, 17, cellW, cellH, colors.pureWhite.copy(alpha = 0.25f))
+        drawPixel(30, 18, cellW, cellH, colors.pureWhite.copy(alpha = 0.25f))
+        drawPixel(31, 19, cellW, cellH, colors.pureWhite.copy(alpha = 0.25f))
     }
 
     // Animated Magnetic Tape Ribbon between Spools
     val ribbonShift = if (isPlaying) ((cycle * 10f).toInt() % 2) else 0
     for (tx in 26..37 step 2) {
-        drawPixel(tx + ribbonShift, 18, cellW, cellH, if (pure) PureWhite else Color(0xFF7082A0))
-        drawPixel(tx + (1 - ribbonShift), 19, cellW, cellH, if (pure) PureWhite else Color(0xFF4F5E78))
+        drawPixel(tx + ribbonShift, 18, cellW, cellH, if (pure) colors.pureWhite else Color(0xFF7082A0))
+        drawPixel(tx + (1 - ribbonShift), 19, cellW, cellH, if (pure) colors.pureWhite else Color(0xFF4F5E78))
     }
 
     // Detailed Rotating Toothed Spools (5x5 wheels at x=19 and x=40)
     val spokeFrame = if (isPlaying) ((cycle * 10f).toInt() % 4) else 0
     listOf(19, 40).forEachIndexed { idx, sx ->
-        val spoolAccent = if (pure) PureWhite else if (idx == 0) spoolRing else labelMid
+        val spoolAccent = if (pure) colors.pureWhite else if (idx == 0) spoolRing else labelMid
         drawPixelRect(sx + 1, 16, 3, 5, cellW, cellH, spoolAccent)
         drawPixelRect(sx, 17, 5, 3, cellW, cellH, spoolAccent)
         drawPixelRect(sx + 1, 17, 3, 3, cellW, cellH, windowBg)
-        drawPixel(sx + 2, 18, cellW, cellH, PureWhite)
+        drawPixel(sx + 2, 18, cellW, cellH, colors.pureWhite)
         val notch = when ((spokeFrame + idx) % 4) {
             0 -> 2 to 1
             1 -> 3 to 2
@@ -1002,10 +1002,10 @@ private fun DrawScope.drawRetroTapeScene(
     }
 
     // Bottom Trapezoid Pinch Rollers & Capstans (y=23..27)
-    drawPixelRect(19, 23, 26, 4, cellW, cellH, if (pure) PureWhite else Color(0xFF101725))
-    drawPixelRect(23, 24, 2, 2, cellW, cellH, if (pure) PureBlack else labelMid)
-    drawPixelRect(39, 24, 2, 2, cellW, cellH, if (pure) PureBlack else labelMid)
-    drawPixelRect(30, 25, 4, 1, cellW, cellH, if (pure) PureBlack else spoolRing)
+    drawPixelRect(19, 23, 26, 4, cellW, cellH, if (pure) colors.pureWhite else Color(0xFF101725))
+    drawPixelRect(23, 24, 2, 2, cellW, cellH, if (pure) colors.pureBlack else labelMid)
+    drawPixelRect(39, 24, 2, 2, cellW, cellH, if (pure) colors.pureBlack else labelMid)
+    drawPixelRect(30, 25, 4, 1, cellW, cellH, if (pure) colors.pureBlack else spoolRing)
 
     // 3. Dual Flanking 10-Segment Stereo VU Towers (Bass/Mid Left, Mid/Treble Right)
     val vuLevels = 10
@@ -1013,14 +1013,14 @@ private fun DrawScope.drawRetroTapeScene(
     val rightActive = if (isPlaying) (1 + ((treble * 0.65f + mid * 0.35f) * (vuLevels - 1)).roundToInt()).coerceIn(1, vuLevels) else 2
 
     listOf(3 to leftActive, 56 to rightActive).forEach { (vx, active) ->
-        drawPixelRect(vx, 7, 5, 21, cellW, cellH, if (pure) PureBlack else Color(0xFF070C15))
+        drawPixelRect(vx, 7, 5, 21, cellW, cellH, if (pure) colors.pureBlack else Color(0xFF070C15))
         if (pure) {
-            drawPixelRect(vx, 7, 5, 1, cellW, cellH, PureWhite)
-            drawPixelRect(vx, 27, 5, 1, cellW, cellH, PureWhite)
+            drawPixelRect(vx, 7, 5, 1, cellW, cellH, colors.pureWhite)
+            drawPixelRect(vx, 27, 5, 1, cellW, cellH, colors.pureWhite)
         }
         for (seg in 0 until active) {
             val segColor = when {
-                pure -> PureWhite
+                pure -> colors.pureWhite
                 seg >= 8 -> labelTop
                 seg >= 5 -> labelMid
                 else -> vuMint
@@ -1039,7 +1039,7 @@ private fun DrawScope.drawRetroTapeScene(
         val level = if (isPlaying) spectrum.bands[b] else 0f
         val barH = if (isPlaying) (1 + (level * 5f).roundToInt()).coerceIn(1, 6) else 1
         val c = when {
-            pure -> PureWhite
+            pure -> colors.pureWhite
             b % 3 == 0 -> spoolRing
             b % 3 == 1 -> labelTop
             else -> vuMint
@@ -1062,14 +1062,14 @@ private fun DrawScope.drawSynthCityScene(
     colors: PixelColorPalette
 ) {
     val pure = colors.isPureDark
-    val skyTop = if (pure) PureBlack else Color(0xFF070B1A)
-    val skyHorizon = if (pure) PureBlack else Color(0xFF1A1538)
-    val cyan = if (pure) PureWhite else colors.cyan
-    val coral = if (pure) PureWhite else colors.coral
-    val yellow = if (pure) PureWhite else colors.yellow
-    val mint = if (pure) PureWhite else colors.mint
-    val backBuilding = if (pure) PureBlack else Color(0xFF131D34)
-    val frontBuilding = if (pure) PureBlack else Color(0xFF1C2947)
+    val skyTop = if (pure) colors.pureBlack else Color(0xFF070B1A)
+    val skyHorizon = if (pure) colors.pureBlack else Color(0xFF1A1538)
+    val cyan = if (pure) colors.pureWhite else colors.cyan
+    val coral = if (pure) colors.pureWhite else colors.coral
+    val yellow = if (pure) colors.pureWhite else colors.yellow
+    val mint = if (pure) colors.pureWhite else colors.mint
+    val backBuilding = if (pure) colors.pureBlack else Color(0xFF131D34)
+    val frontBuilding = if (pure) colors.pureBlack else Color(0xFF1C2947)
 
     val bass = if (isPlaying) spectrum.bass else 0f
     val mid = if (isPlaying) spectrum.mid else 0f
@@ -1101,7 +1101,7 @@ private fun DrawScope.drawSynthCityScene(
             else -> 7
         }
         val sunColor = when {
-            pure -> PureWhite
+            pure -> colors.pureWhite
             sy < 4 -> yellow
             sy < 7 -> Color(0xFFFF9F43)
             else -> coral
@@ -1124,7 +1124,7 @@ private fun DrawScope.drawSynthCityScene(
             val tx = shipX - t
             if (tx in 0 until cols) {
                 val tc = when {
-                    pure -> PureWhite.copy(alpha = 1f - t / 7f)
+                    pure -> colors.pureWhite.copy(alpha = 1f - t / 7f)
                     t <= 2 -> yellow
                     t <= 4 -> coral
                     else -> cyan.copy(alpha = 0.65f)
@@ -1143,7 +1143,7 @@ private fun DrawScope.drawSynthCityScene(
         val topY = 29 - h
         drawPixelRect(bx, topY, 4, h, cellW, cellH, backBuilding)
         if (pure) {
-            drawPixelRect(bx, topY, 4, 1, cellW, cellH, PureWhite.copy(alpha = 0.55f))
+            drawPixelRect(bx, topY, 4, 1, cellW, cellH, colors.pureWhite.copy(alpha = 0.55f))
         }
     }
 
@@ -1158,7 +1158,7 @@ private fun DrawScope.drawSynthCityScene(
         val topY = baseRow - h
 
         val towerAccent = when {
-            pure -> PureWhite
+            pure -> colors.pureWhite
             idx % 3 == 0 -> cyan
             idx % 3 == 1 -> coral
             else -> mint
@@ -1167,8 +1167,8 @@ private fun DrawScope.drawSynthCityScene(
         // Building Body
         drawPixelRect(bx, topY, 4, h, cellW, cellH, frontBuilding)
         if (pure) {
-            drawPixelRect(bx, topY, 4, 1, cellW, cellH, PureWhite)
-            drawPixelRect(bx, topY, 1, h, cellW, cellH, PureWhite)
+            drawPixelRect(bx, topY, 4, 1, cellW, cellH, colors.pureWhite)
+            drawPixelRect(bx, topY, 1, h, cellW, cellH, colors.pureWhite)
         } else {
             drawPixelRect(bx, topY, 4, 1, cellW, cellH, towerAccent)
         }
@@ -1178,7 +1178,7 @@ private fun DrawScope.drawSynthCityScene(
             val spireH = (1 + (bandLevel * 3f).roundToInt()).coerceIn(1, 3)
             for (s in 1..spireH) {
                 val sy = (topY - s).coerceAtLeast(1)
-                drawPixel(bx + 1, sy, cellW, cellH, if (pure) PureWhite else yellow)
+                drawPixel(bx + 1, sy, cellW, cellH, if (pure) colors.pureWhite else yellow)
             }
         }
 
@@ -1187,10 +1187,10 @@ private fun DrawScope.drawSynthCityScene(
             val litLeft = ((idx + wy + (if (isPlaying) (cycle * 4f).toInt() else 0)) % 2 == 0)
             val litRight = ((idx * 2 + wy) % 3 == 0) || (isPlaying && bandLevel > 0.5f)
             if (litLeft) {
-                drawPixel(bx + 1, wy, cellW, cellH, if (pure) PureWhite else yellow.copy(alpha = 0.88f))
+                drawPixel(bx + 1, wy, cellW, cellH, if (pure) colors.pureWhite else yellow.copy(alpha = 0.88f))
             }
             if (litRight) {
-                drawPixel(bx + 2, wy, cellW, cellH, if (pure) PureWhite else towerAccent.copy(alpha = 0.78f))
+                drawPixel(bx + 2, wy, cellW, cellH, if (pure) colors.pureWhite else towerAccent.copy(alpha = 0.78f))
             }
         }
 
@@ -1203,11 +1203,11 @@ private fun DrawScope.drawSynthCityScene(
     }
 
     // 6. Synthwave Horizon Neon Grid Floor (rows 29..35)
-    drawPixelRect(0, 29, cols, 1, cellW, cellH, if (pure) PureWhite else cyan.copy(alpha = 0.65f + bass * 0.35f))
+    drawPixelRect(0, 29, cols, 1, cellW, cellH, if (pure) colors.pureWhite else cyan.copy(alpha = 0.65f + bass * 0.35f))
     if (!pure) {
         drawPixelRect(0, 32, cols, 1, cellW, cellH, coral.copy(alpha = 0.28f + bass * 0.25f))
         drawPixelRect(0, 35, cols, 1, cellW, cellH, cyan.copy(alpha = 0.45f))
     } else {
-        drawPixelRect(0, 35, cols, 1, cellW, cellH, PureWhite)
+        drawPixelRect(0, 35, cols, 1, cellW, cellH, colors.pureWhite)
     }
 }

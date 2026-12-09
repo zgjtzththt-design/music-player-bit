@@ -195,7 +195,7 @@ fun Modifier.pixelTapGlow(
     val paint = remember { Paint() }
     if (!enabled || depth <= 0.01f) return this
     val colors = PixelTheme.colors
-    val blurMistColor = if (colors.isDark) PureWhite else Color(0xFF767A80)
+    val blurMistColor = if (colors.isDark) colors.pureWhite else Color(0xFF767A80)
     val frostedTint = Color.White
     val blurDp = (2.2f * depth).dp
     return this
@@ -358,7 +358,7 @@ fun rememberPixelRecoilState(
 fun Modifier.pixelAtmosphericBackground(): Modifier {
     val colors = PixelTheme.colors
     if (colors.isPureDark) {
-        return this.background(PureBlack)
+        return this.background(colors.pureBlack)
     }
     val animSkyGlow by animateColorAsState(
         targetValue = colors.skyBgGlow,
@@ -492,18 +492,18 @@ fun PixelButton(
     val pressOffset = shadowOffset * recoil.pressDepth
     val shape = RoundedCornerShape(10.dp)
     val effectiveBg = when {
-        colors.isPureDark && !enabled -> PureBlack
-        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
-        colors.isPureDark -> PureWhite
+        colors.isPureDark && !enabled -> colors.pureBlack
+        colors.isPureDark && containerColor == colors.surfaceCard -> colors.pureBlack
+        colors.isPureDark -> colors.pureWhite
         enabled -> containerColor
         else -> containerColor.copy(alpha = 0.42f)
     }
     val effectiveContentColor = when {
-        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        colors.isPureDark -> if (effectiveBg == colors.pureWhite) colors.pureBlack else colors.pureWhite
         else -> contentColor
     }
     val effectiveBorderColor = when {
-        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        colors.isPureDark -> if (effectiveBg == colors.pureWhite) colors.pureBlack else colors.pureWhite
         else -> colors.border
     }
 
@@ -582,16 +582,16 @@ fun PixelIconButton(
     val shadowOffset = 3.dp
     val pressOffset = shadowOffset * recoil.pressDepth
     val effectiveBg = when {
-        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
-        colors.isPureDark -> PureWhite
+        colors.isPureDark && containerColor == colors.surfaceCard -> colors.pureBlack
+        colors.isPureDark -> colors.pureWhite
         else -> containerColor
     }
     val effectiveTint = when {
-        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        colors.isPureDark -> if (effectiveBg == colors.pureWhite) colors.pureBlack else colors.pureWhite
         else -> iconTint
     }
     val effectiveBorder = when {
-        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        colors.isPureDark -> if (effectiveBg == colors.pureWhite) colors.pureBlack else colors.pureWhite
         else -> colors.border
     }
     val blurTapEffect = LocalBlurTapEffect.current
@@ -686,12 +686,12 @@ fun PixelBadge(
     val colors = PixelTheme.colors
     val shape = RoundedCornerShape(6.dp)
     val effectiveBg = when {
-        colors.isPureDark && containerColor == colors.surfaceCard -> PureBlack
-        colors.isPureDark -> PureWhite
+        colors.isPureDark && containerColor == colors.surfaceCard -> colors.pureBlack
+        colors.isPureDark -> colors.pureWhite
         else -> containerColor
     }
     val effectiveText = when {
-        colors.isPureDark -> if (effectiveBg == PureWhite) PureBlack else PureWhite
+        colors.isPureDark -> if (effectiveBg == colors.pureWhite) colors.pureBlack else colors.pureWhite
         else -> contentColor
     }
     Box(
@@ -817,7 +817,7 @@ fun PixelArtwork(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(if (colors.isPureDark) PureBlack.copy(alpha = 0.72f) else Color.Black.copy(alpha = 0.34f)),
+                    .background(if (colors.isPureDark) colors.pureBlack.copy(alpha = 0.72f) else Color.Black.copy(alpha = 0.34f)),
                 contentAlignment = Alignment.Center
             ) {
                 PixelEqualizerBars(
@@ -850,7 +850,7 @@ fun PixelEqualizerBars(
         label = "eq_phase"
     )
     val barColors = if (colors.isPureDark) {
-        listOf(PureWhite)
+        listOf(colors.pureWhite)
     } else {
         listOf(colors.cyan, colors.coral, colors.yellow, colors.mint, colors.cyan)
     }
@@ -902,12 +902,12 @@ fun OfflineModeTogglePill(
     val recoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.91f)
     val shape = RoundedCornerShape(20.dp)
     val targetBg = when {
-        colors.isPureDark -> if (offlineModeOnly) PureWhite else PureBlack
+        colors.isPureDark -> if (offlineModeOnly) colors.pureWhite else colors.pureBlack
         offlineModeOnly -> colors.mintLight
         else -> colors.surfaceCard
     }
     val targetFg = when {
-        colors.isPureDark -> if (offlineModeOnly) PureBlack else PureWhite
+        colors.isPureDark -> if (offlineModeOnly) colors.pureBlack else colors.pureWhite
         else -> colors.ink
     }
     val targetDot = when {
@@ -916,7 +916,7 @@ fun OfflineModeTogglePill(
         else -> colors.mutedText
     }
     val targetBorder = when {
-        colors.isPureDark -> PureWhite
+        colors.isPureDark -> colors.pureWhite
         offlineModeOnly -> colors.mint
         else -> colors.border
     }
@@ -992,7 +992,7 @@ fun TrackRowCard(
             .fillMaxWidth()
             .testTag("track_card_${track.id}"),
         containerColor = when {
-            colors.isPureDark -> PureBlack
+            colors.isPureDark -> colors.pureBlack
             isCurrentTrack -> colors.cyanLight
             else -> colors.surfaceCard
         },
@@ -1043,7 +1043,7 @@ fun TrackRowCard(
                             text = stringResource(R.string.badge_bundled),
                             containerColor = colors.yellowLight,
                             contentColor = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.yellow
                                 else -> PixelInk
                             }
@@ -1054,7 +1054,7 @@ fun TrackRowCard(
                             text = stringResource(R.string.badge_offline_ready),
                             containerColor = colors.mintLight,
                             contentColor = when {
-                                colors.isPureDark -> PureBlack
+                                colors.isPureDark -> colors.pureBlack
                                 colors.isDark -> colors.mint
                                 else -> PixelInk
                             }
@@ -1150,7 +1150,7 @@ fun TrackOptionsPixelBottomSheet(
     val colors = PixelTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-    val sheetBg = if (colors.isPureDark) PureBlack else colors.creamSurface
+    val sheetBg = if (colors.isPureDark) colors.pureBlack else colors.creamSurface
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1183,7 +1183,7 @@ fun TrackOptionsPixelBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 10.dp, height = 6.dp)
-                            .background(if (colors.isPureDark) PureWhite else colors.cyan)
+                            .background(if (colors.isPureDark) colors.pureWhite else colors.cyan)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
@@ -1196,7 +1196,7 @@ fun TrackOptionsPixelBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 10.dp, height = 6.dp)
-                            .background(if (colors.isPureDark) PureWhite else colors.coral)
+                            .background(if (colors.isPureDark) colors.pureWhite else colors.coral)
                     )
                 }
 
@@ -1215,7 +1215,7 @@ fun TrackOptionsPixelBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(if (colors.isPureDark) PureWhite else colors.cyan)
+                                .background(if (colors.isPureDark) colors.pureWhite else colors.cyan)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
@@ -1245,7 +1245,7 @@ fun TrackOptionsPixelBottomSheet(
                 PixelCard(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         isCurrentTrack -> colors.cyanLight
                         else -> colors.surfaceCard
                     },
@@ -1289,8 +1289,8 @@ fun TrackOptionsPixelBottomSheet(
                             ) {
                                 PixelBadge(
                                     text = formatDurationMs(track.durationMs),
-                                    containerColor = if (colors.isPureDark) PureWhite else colors.surfaceTint,
-                                    contentColor = if (colors.isPureDark) PureBlack else colors.ink
+                                    containerColor = if (colors.isPureDark) colors.pureWhite else colors.surfaceTint,
+                                    contentColor = if (colors.isPureDark) colors.pureBlack else colors.ink
                                 )
                                 PixelBadge(
                                     text = if (track.sourceType == TrackSourceType.BUNDLED) {
@@ -1298,9 +1298,9 @@ fun TrackOptionsPixelBottomSheet(
                                     } else {
                                         stringResource(R.string.badge_local_uri)
                                     },
-                                    containerColor = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                                    containerColor = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                                     contentColor = when {
-                                        colors.isPureDark -> PureBlack
+                                        colors.isPureDark -> colors.pureBlack
                                         colors.isDark -> colors.yellow
                                         else -> PixelInk
                                     }
@@ -1308,9 +1308,9 @@ fun TrackOptionsPixelBottomSheet(
                                 if (track.isOfflineAvailable) {
                                     PixelBadge(
                                         text = stringResource(R.string.badge_offline_ready),
-                                        containerColor = if (colors.isPureDark) PureWhite else colors.mintLight,
+                                        containerColor = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
                                         contentColor = when {
-                                            colors.isPureDark -> PureBlack
+                                            colors.isPureDark -> colors.pureBlack
                                             colors.isDark -> colors.mint
                                             else -> PixelInk
                                         }
@@ -1335,8 +1335,8 @@ fun TrackOptionsPixelBottomSheet(
                         icon = PixelIconType.PLAY,
                         title = stringResource(R.string.play_now),
                         subtitle = stringResource(R.string.play_now_desc),
-                        accentBg = if (colors.isPureDark) PureWhite else colors.cyanLight,
-                        accentFg = if (colors.isPureDark) PureBlack else colors.cyan,
+                        accentBg = if (colors.isPureDark) colors.pureWhite else colors.cyanLight,
+                        accentFg = if (colors.isPureDark) colors.pureBlack else colors.cyan,
                         onClick = onPlayClick,
                         testTag = "sheet_action_play"
                     )
@@ -1347,8 +1347,8 @@ fun TrackOptionsPixelBottomSheet(
                             if (track.isFavorite) R.string.remove_favorite else R.string.add_favorite
                         ),
                         subtitle = stringResource(R.string.cd_favorite),
-                        accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
-                        accentFg = if (colors.isPureDark) PureBlack else colors.coral,
+                        accentBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
+                        accentFg = if (colors.isPureDark) colors.pureBlack else colors.coral,
                         onClick = onToggleFavorite,
                         testTag = "sheet_action_favorite"
                     )
@@ -1357,9 +1357,9 @@ fun TrackOptionsPixelBottomSheet(
                         icon = PixelIconType.PLAYLIST_ADD,
                         title = stringResource(R.string.add_to_playlist),
                         subtitle = stringResource(R.string.add_to_playlist_desc),
-                        accentBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                        accentBg = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                         accentFg = when {
-                            colors.isPureDark -> PureBlack
+                            colors.isPureDark -> colors.pureBlack
                             colors.isDark -> colors.yellow
                             else -> PixelInk
                         },
@@ -1380,8 +1380,8 @@ fun TrackOptionsPixelBottomSheet(
                             subtitle = stringResource(
                                 if (track.isOfflineAvailable) R.string.remove_offline_desc else R.string.save_offline_desc
                             ),
-                            accentBg = if (colors.isPureDark) PureWhite else colors.mintLight,
-                            accentFg = if (colors.isPureDark) PureBlack else colors.mint,
+                            accentBg = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
+                            accentFg = if (colors.isPureDark) colors.pureBlack else colors.mint,
                             onClick = onToggleOffline,
                             testTag = "sheet_action_offline"
                         )
@@ -1391,8 +1391,8 @@ fun TrackOptionsPixelBottomSheet(
                                 icon = PixelIconType.DELETE,
                                 title = stringResource(R.string.delete_track),
                                 subtitle = stringResource(R.string.delete_track_desc),
-                                accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
-                                accentFg = if (colors.isPureDark) PureBlack else colors.coral,
+                                accentBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
+                                accentFg = if (colors.isPureDark) colors.pureBlack else colors.coral,
                                 isDestructive = true,
                                 onClick = onDeleteTrack,
                                 testTag = "sheet_action_delete"
@@ -1439,17 +1439,17 @@ private fun PixelSheetActionItem(
     val blurTapEffect = LocalBlurTapEffect.current
 
     val cardBg = when {
-        colors.isPureDark -> PureBlack
+        colors.isPureDark -> colors.pureBlack
         isDestructive -> colors.coralLight
         else -> colors.surfaceCard
     }
     val cardBorder = when {
-        colors.isPureDark -> PureWhite
+        colors.isPureDark -> colors.pureWhite
         isDestructive -> colors.coral
         else -> colors.border
     }
     val titleColor = when {
-        colors.isPureDark -> PureWhite
+        colors.isPureDark -> colors.pureWhite
         isDestructive -> colors.coral
         else -> colors.ink
     }
@@ -1495,7 +1495,7 @@ private fun PixelSheetActionItem(
                     .background(accentBg)
                     .border(
                         width = 2.dp,
-                        color = if (colors.isPureDark) PureWhite else colors.border,
+                        color = if (colors.isPureDark) colors.pureWhite else colors.border,
                         shape = RoundedCornerShape(10.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -1530,7 +1530,7 @@ private fun PixelSheetActionItem(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(if (colors.isPureDark) PureWhite else accentFg)
+                    .background(if (colors.isPureDark) colors.pureWhite else accentFg)
             )
         }
     }
@@ -1672,7 +1672,7 @@ fun PixelSeekBar(
                 val visualIndex = if (isRtl) (blockCount - 1 - i) else i
                 val x = innerLeft + visualIndex * step
                 val blockColor = when {
-                    colors.isPureDark -> if (i < activeCount) PureWhite else PureBlack
+                    colors.isPureDark -> if (i < activeCount) colors.pureWhite else colors.pureBlack
                     i >= activeCount -> colors.surfaceTint
                     i == activeCount - 1 -> colors.yellow
                     i % 2 == 0 -> colors.cyan
@@ -1713,20 +1713,20 @@ fun PixelSeekBar(
             )
             // Thumb face
             drawRect(
-                color = if (colors.isPureDark) PureWhite else colors.coral,
+                color = if (colors.isPureDark) colors.pureWhite else colors.coral,
                 topLeft = Offset(thumbLeft, thumbTop),
                 size = Size(thumbW, thumbH)
             )
             // Crisp top-left pixel glint inside thumb
             val glintSize = 3.dp.toPx()
             drawRect(
-                color = if (colors.isPureDark) PureBlack else Color.White.copy(alpha = 0.85f),
+                color = if (colors.isPureDark) colors.pureBlack else Color.White.copy(alpha = 0.85f),
                 topLeft = Offset(thumbLeft + 3.dp.toPx(), thumbTop + 3.dp.toPx()),
                 size = Size(glintSize, glintSize)
             )
             // Thumb border
             drawRect(
-                color = if (colors.isPureDark) PureBlack else colors.border,
+                color = if (colors.isPureDark) colors.pureBlack else colors.border,
                 topLeft = Offset(thumbLeft, thumbTop),
                 size = Size(thumbW, thumbH),
                 style = Stroke(width = borderPx)
@@ -1770,7 +1770,7 @@ fun PixelMiniProgressBar(
             val visualIdx = if (isRtl) (blockCount - 1 - i) else i
             val x = visualIdx * step
             val blockColor = when {
-                colors.isPureDark -> if (i < activeCount) PureWhite else PureBlack
+                colors.isPureDark -> if (i < activeCount) colors.pureWhite else colors.pureBlack
                 i >= activeCount -> colors.surfaceTint
                 i == activeCount - 1 -> colors.coral
                 else -> colors.cyan

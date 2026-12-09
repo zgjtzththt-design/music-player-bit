@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppThemeMode
 
@@ -40,6 +41,8 @@ data class PixelColorPalette(
     val coverBg: Color,
     val coverRing: Color,
     val coverCenter: Color,
+    val pureBlack: Color = PureBlack,
+    val pureWhite: Color = PureWhite,
     val cardColors: List<Color>,
     val accentColors: List<Color>
 )
@@ -230,17 +233,174 @@ fun isThemeDark(themeMode: AppThemeMode): Boolean = when (themeMode) {
 fun PixelBeatTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureDark: Boolean = false,
+    customBlackArgb: Int? = null,
+    customWhiteArgb: Int? = null,
     content: @Composable () -> Unit
 ) {
+    val blackOverride = customBlackArgb?.let { Color(it) }
+    val whiteOverride = customWhiteArgb?.let { Color(it) }
+    val effectivePureBlack = blackOverride ?: PureBlack
+    val effectivePureWhite = whiteOverride ?: PureWhite
+
     val pixelColors = when {
-        pureDark -> PureDarkPixelPalette
-        darkTheme -> DarkPixelPalette
-        else -> LightPixelPalette
+        pureDark -> {
+            val base = PureDarkPixelPalette
+            base.copy(
+                skyBg = effectivePureBlack,
+                skyBgGlow = effectivePureBlack,
+                surfaceCard = effectivePureBlack,
+                creamSurface = effectivePureBlack,
+                surfaceTint = effectivePureBlack,
+                ink = effectivePureWhite,
+                border = effectivePureWhite,
+                shadow = effectivePureWhite,
+                mutedText = effectivePureWhite,
+                onAccent = effectivePureBlack,
+                cyan = effectivePureWhite,
+                cyanLight = effectivePureWhite,
+                coral = effectivePureWhite,
+                coralLight = effectivePureWhite,
+                yellow = effectivePureWhite,
+                yellowLight = effectivePureWhite,
+                mint = effectivePureWhite,
+                mintLight = effectivePureWhite,
+                folderSurface = effectivePureBlack,
+                coverBg = effectivePureBlack,
+                coverRing = effectivePureWhite,
+                coverCenter = effectivePureWhite,
+                pureBlack = effectivePureBlack,
+                pureWhite = effectivePureWhite,
+                cardColors = List(5) { effectivePureBlack },
+                accentColors = List(5) { effectivePureBlack }
+            )
+        }
+
+        darkTheme -> {
+            val base = DarkPixelPalette
+            val newSky = blackOverride ?: base.skyBg
+            val newInk = whiteOverride ?: base.ink
+            val newSurfaceCard = if (blackOverride != null) lerp(blackOverride, newInk, 0.08f) else base.surfaceCard
+            val newCreamSurface = if (blackOverride != null) lerp(blackOverride, newInk, 0.11f) else base.creamSurface
+            val newSurfaceTint = if (blackOverride != null) lerp(blackOverride, newInk, 0.14f) else base.surfaceTint
+            val newFolder = if (blackOverride != null) lerp(blackOverride, newInk, 0.14f) else base.folderSurface
+            base.copy(
+                skyBg = newSky,
+                skyBgGlow = if (blackOverride != null) lerp(blackOverride, newInk, 0.06f) else base.skyBgGlow,
+                surfaceCard = newSurfaceCard,
+                creamSurface = newCreamSurface,
+                surfaceTint = newSurfaceTint,
+                ink = newInk,
+                mutedText = if (whiteOverride != null) whiteOverride.copy(alpha = 0.72f) else base.mutedText,
+                shadow = if (blackOverride != null) lerp(blackOverride, PureBlack, 0.35f) else base.shadow,
+                onAccent = blackOverride ?: base.onAccent,
+                folderSurface = newFolder,
+                coverBg = if (blackOverride != null) lerp(blackOverride, newInk, 0.10f) else base.coverBg,
+                coverCenter = whiteOverride ?: base.coverCenter,
+                pureBlack = effectivePureBlack,
+                pureWhite = effectivePureWhite,
+                cardColors = if (blackOverride != null) {
+                    listOf(
+                        newSurfaceCard,
+                        lerp(blackOverride, newInk, 0.10f),
+                        lerp(blackOverride, newInk, 0.12f),
+                        lerp(blackOverride, newInk, 0.09f),
+                        lerp(blackOverride, newInk, 0.14f)
+                    )
+                } else {
+                    base.cardColors
+                },
+                accentColors = if (blackOverride != null) {
+                    listOf(
+                        newSurfaceCard,
+                        lerp(blackOverride, newInk, 0.12f),
+                        lerp(blackOverride, newInk, 0.16f),
+                        lerp(blackOverride, newInk, 0.20f),
+                        lerp(blackOverride, newInk, 0.24f)
+                    )
+                } else {
+                    base.accentColors
+                }
+            )
+        }
+
+        else -> {
+            val base = LightPixelPalette
+            val newInk = blackOverride ?: base.ink
+            val newWhite = whiteOverride ?: base.surfaceCard
+            base.copy(
+                surfaceCard = newWhite,
+                creamSurface = if (whiteOverride != null) lerp(whiteOverride, PixelCreamSurface, 0.25f) else base.creamSurface,
+                ink = newInk,
+                border = newInk,
+                shadow = newInk,
+                mutedText = if (blackOverride != null) blackOverride.copy(alpha = 0.70f) else base.mutedText,
+                onAccent = whiteOverride ?: base.onAccent,
+                pureBlack = effectivePureBlack,
+                pureWhite = effectivePureWhite,
+                cardColors = if (whiteOverride != null) {
+                    base.cardColors.mapIndexed { idx, c -> if (idx == 0) whiteOverride else lerp(c, whiteOverride, 0.55f) }
+                } else {
+                    base.cardColors
+                },
+                accentColors = if (whiteOverride != null) {
+                    base.accentColors.mapIndexed { idx, c -> if (idx == 0) whiteOverride else lerp(c, whiteOverride, 0.45f) }
+                } else {
+                    base.accentColors
+                }
+            )
+        }
     }
+
     val materialScheme = when {
-        pureDark -> PixelPureDarkColorScheme
-        darkTheme -> PixelDarkColorScheme
-        else -> PixelLightColorScheme
+        pureDark -> PixelPureDarkColorScheme.copy(
+            primary = effectivePureWhite,
+            onPrimary = effectivePureBlack,
+            primaryContainer = effectivePureWhite,
+            onPrimaryContainer = effectivePureBlack,
+            secondary = effectivePureWhite,
+            onSecondary = effectivePureBlack,
+            secondaryContainer = effectivePureWhite,
+            onSecondaryContainer = effectivePureBlack,
+            tertiary = effectivePureWhite,
+            onTertiary = effectivePureBlack,
+            tertiaryContainer = effectivePureWhite,
+            onTertiaryContainer = effectivePureBlack,
+            background = effectivePureBlack,
+            onBackground = effectivePureWhite,
+            surface = effectivePureBlack,
+            onSurface = effectivePureWhite,
+            surfaceVariant = effectivePureBlack,
+            onSurfaceVariant = effectivePureWhite,
+            outline = effectivePureWhite,
+            outlineVariant = effectivePureWhite,
+            error = effectivePureWhite,
+            onError = effectivePureBlack,
+            inverseSurface = effectivePureWhite,
+            inverseOnSurface = effectivePureBlack,
+            inversePrimary = effectivePureBlack
+        )
+
+        darkTheme -> PixelDarkColorScheme.copy(
+            background = pixelColors.skyBg,
+            onBackground = pixelColors.ink,
+            surface = pixelColors.surfaceCard,
+            onSurface = pixelColors.ink,
+            surfaceVariant = pixelColors.surfaceTint,
+            onSurfaceVariant = pixelColors.mutedText
+        )
+
+        else -> PixelLightColorScheme.copy(
+            onPrimary = pixelColors.surfaceCard,
+            onPrimaryContainer = pixelColors.ink,
+            onSecondary = pixelColors.surfaceCard,
+            onSecondaryContainer = pixelColors.ink,
+            onTertiary = pixelColors.ink,
+            onTertiaryContainer = pixelColors.ink,
+            onBackground = pixelColors.ink,
+            surface = pixelColors.surfaceCard,
+            onSurface = pixelColors.ink,
+            outline = pixelColors.ink
+        )
     }
 
     CompositionLocalProvider(LocalPixelColors provides pixelColors) {

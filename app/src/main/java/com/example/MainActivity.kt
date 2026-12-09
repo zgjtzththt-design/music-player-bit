@@ -176,7 +176,9 @@ class MainActivity : ComponentActivity() {
 
             PixelBeatTheme(
                 darkTheme = darkTheme,
-                pureDark = state.themeMode == AppThemeMode.PURE_DARK
+                pureDark = state.themeMode == AppThemeMode.PURE_DARK,
+                customBlackArgb = state.customBlackArgb,
+                customWhiteArgb = state.customWhiteArgb
             ) {
                 PixelBeatRootApp(
                     viewModel = mainViewModel,
@@ -830,6 +832,9 @@ fun PixelBeatRootApp(
                                         viewModel.scanDeviceAudioLibrary(silent = false)
                                     },
                                     onSelectThemeMode = { viewModel.setThemeMode(it) },
+                                    onSetCustomBlackArgb = { viewModel.setCustomBlackArgb(it) },
+                                    onSetCustomWhiteArgb = { viewModel.setCustomWhiteArgb(it) },
+                                    onResetCustomColors = { viewModel.resetCustomBlackAndWhite() },
                                     onSelectLanguage = { viewModel.setLanguage(it) },
                                     onToggleOfflineMode = { viewModel.toggleOfflineMode() },
                                     onToggleAutoSaveOffline = { viewModel.setAutoSaveOffline(it) },

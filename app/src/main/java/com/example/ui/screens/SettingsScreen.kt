@@ -107,9 +107,9 @@ fun SettingsScreen(
                     )
                     PixelBadge(
                         text = stringResource(R.string.about_badge_short),
-                        containerColor = if (colors.isPureDark) PureWhite else colors.cyanLight,
+                        containerColor = if (colors.isPureDark) colors.pureWhite else colors.cyanLight,
                         contentColor = when {
-                            colors.isPureDark -> PureBlack
+                            colors.isPureDark -> colors.pureBlack
                             colors.isDark -> colors.cyan
                             else -> PixelInk
                         }
@@ -131,11 +131,11 @@ fun SettingsScreen(
                     title = stringResource(R.string.appearance_section),
                     subtitle = stringResource(R.string.appearance_desc),
                     badgeText = "$themeSummary • $blurBadge",
-                    accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
-                    accentFg = if (colors.isPureDark) PureBlack else colors.coral,
-                    badgeBg = if (colors.isPureDark) PureWhite else colors.coralLight,
+                    accentBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
+                    accentFg = if (colors.isPureDark) colors.pureBlack else colors.coral,
+                    badgeBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
                     badgeFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.coral
                         else -> PixelInk
                     },
@@ -153,11 +153,11 @@ fun SettingsScreen(
                     title = stringResource(R.string.language_section),
                     subtitle = stringResource(R.string.language_desc),
                     badgeText = state.language.nativeName,
-                    accentBg = if (colors.isPureDark) PureWhite else colors.cyanLight,
-                    accentFg = if (colors.isPureDark) PureBlack else colors.cyan,
-                    badgeBg = if (colors.isPureDark) PureWhite else colors.cyanLight,
+                    accentBg = if (colors.isPureDark) colors.pureWhite else colors.cyanLight,
+                    accentFg = if (colors.isPureDark) colors.pureBlack else colors.cyan,
+                    badgeBg = if (colors.isPureDark) colors.pureWhite else colors.cyanLight,
                     badgeFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.cyan
                         else -> PixelInk
                     },
@@ -182,15 +182,15 @@ fun SettingsScreen(
                     title = stringResource(R.string.auto_sync_section),
                     subtitle = stringResource(R.string.auto_sync_desc),
                     badgeText = syncBadge,
-                    accentBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                    accentBg = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                     accentFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.yellow
                         else -> PixelInk
                     },
-                    badgeBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                    badgeBg = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                     badgeFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.yellow
                         else -> PixelInk
                     },
@@ -215,11 +215,11 @@ fun SettingsScreen(
                         if (state.offlineModeOnly) R.string.offline_mode_on_desc else R.string.offline_mode_off_desc
                     ),
                     badgeText = vaultSummary,
-                    accentBg = if (colors.isPureDark) PureWhite else colors.mintLight,
-                    accentFg = if (colors.isPureDark) PureBlack else colors.mint,
-                    badgeBg = if (colors.isPureDark) PureWhite else colors.mintLight,
+                    accentBg = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
+                    accentFg = if (colors.isPureDark) colors.pureBlack else colors.mint,
+                    badgeBg = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
                     badgeFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.mint
                         else -> PixelInk
                     },
@@ -241,15 +241,15 @@ fun SettingsScreen(
                             if (notifGranted) R.string.notif_enabled_badge
                             else R.string.settings_notif_required_badge
                         ),
-                        accentBg = if (colors.isPureDark) PureWhite else colors.coralLight,
-                        accentFg = if (colors.isPureDark) PureBlack else colors.coral,
+                        accentBg = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
+                        accentFg = if (colors.isPureDark) colors.pureBlack else colors.coral,
                         badgeBg = when {
-                            colors.isPureDark -> PureWhite
+                            colors.isPureDark -> colors.pureWhite
                             notifGranted -> colors.mintLight
                             else -> colors.coralLight
                         },
                         badgeFg = when {
-                            colors.isPureDark -> PureBlack
+                            colors.isPureDark -> colors.pureBlack
                             notifGranted && colors.isDark -> colors.mint
                             !notifGranted && colors.isDark -> colors.coral
                             else -> PixelInk
@@ -269,11 +269,11 @@ fun SettingsScreen(
                     title = stringResource(R.string.about_app_title),
                     subtitle = stringResource(R.string.about_app_subtitle),
                     badgeText = stringResource(R.string.about_badge_short),
-                    accentBg = if (colors.isPureDark) PureWhite else colors.cyan,
-                    accentFg = if (colors.isPureDark) PureBlack else colors.onAccent,
-                    badgeBg = if (colors.isPureDark) PureWhite else colors.yellowLight,
+                    accentBg = if (colors.isPureDark) colors.pureWhite else colors.cyan,
+                    accentFg = if (colors.isPureDark) colors.pureBlack else colors.onAccent,
+                    badgeBg = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
                     badgeFg = when {
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark -> colors.pureBlack
                         colors.isDark -> colors.yellow
                         else -> PixelInk
                     },
@@ -309,9 +309,9 @@ private fun SettingsOptionTile(
     val shape = RoundedCornerShape(14.dp)
     val blurTapEffect = LocalBlurTapEffect.current
 
-    val cardBg = if (colors.isPureDark) PureBlack else colors.surfaceCard
+    val cardBg = if (colors.isPureDark) colors.pureBlack else colors.surfaceCard
     val borderColor = when {
-        colors.isPureDark -> PureWhite
+        colors.isPureDark -> colors.pureWhite
         highlightBorder -> colors.cyan
         else -> colors.border
     }
@@ -357,7 +357,7 @@ private fun SettingsOptionTile(
                     .background(accentBg)
                     .border(
                         width = 2.dp,
-                        color = if (colors.isPureDark) PureWhite else colors.border,
+                        color = if (colors.isPureDark) colors.pureWhite else colors.border,
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -403,7 +403,7 @@ private fun SettingsOptionTile(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (colors.isPureDark) PureBlack else colors.folderSurface)
+                    .background(if (colors.isPureDark) colors.pureBlack else colors.folderSurface)
                     .border(1.5.dp, colors.border, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {

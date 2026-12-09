@@ -18,6 +18,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -48,17 +51,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.R
 import com.example.data.model.AppLanguage
 import com.example.data.model.AppThemeMode
 import com.example.ui.MainUiState
+import com.example.ui.components.CustomColorPickerDialog
 import com.example.ui.components.LocalBlurTapEffect
 import com.example.ui.components.PixelActionIconButton
 import com.example.ui.components.PixelBadge
@@ -69,6 +76,8 @@ import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconButton
 import com.example.ui.components.PixelIconType
 import com.example.ui.components.formatFileSize
+import com.example.ui.components.performPixelTapHaptic
+import com.example.ui.components.performPixelTickHaptic
 import com.example.ui.components.pixelTapGlow
 import com.example.ui.components.rememberPixelRecoilState
 import com.example.ui.navigation.SettingsSection
@@ -81,6 +90,7 @@ import com.example.ui.theme.PixelSkyBg
 import com.example.ui.theme.PixelTheme
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilkscreenFontFamily
 
 @Composable
 fun SettingsDetailScreen(
@@ -91,6 +101,9 @@ fun SettingsDetailScreen(
     onRequestAudioPermission: () -> Unit,
     onScanDeviceAudio: () -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSetCustomBlackArgb: (Int?) -> Unit,
+    onSetCustomWhiteArgb: (Int?) -> Unit,
+    onResetCustomColors: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleOfflineMode: () -> Unit,
     onToggleAutoSaveOffline: (Boolean) -> Unit,
@@ -152,6 +165,9 @@ fun SettingsDetailScreen(
                 AppearanceDetailContent(
                     state = state,
                     onSelectThemeMode = onSelectThemeMode,
+                    onSetCustomBlackArgb = onSetCustomBlackArgb,
+                    onSetCustomWhiteArgb = onSetCustomWhiteArgb,
+                    onResetCustomColors = onResetCustomColors,
                     onToggleBlurTapEffect = onToggleBlurTapEffect,
                     modifier = Modifier.weight(1f)
                 )
@@ -206,10 +222,37 @@ fun SettingsDetailScreen(
 private fun AppearanceDetailContent(
     state: MainUiState,
     onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSetCustomBlackArgb: (Int?) -> Unit,
+    onSetCustomWhiteArgb: (Int?) -> Unit,
+    onResetCustomColors: () -> Unit,
     onToggleBlurTapEffect: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = PixelTheme.colors
+    var editingBlackPicker by remember { mutableStateOf(false) }
+    var editingWhitePicker by remember { mutableStateOf(false) }
+
+    val blackPresets = remember {
+        listOf(
+            Color(0xFF18181B), // Charcoal
+            Color(0xFF0D1B2A), // Obsidian Navy
+            Color(0xFF231410), // Espresso Brown
+            Color(0xFF0F231C), // Forest Night
+            Color(0xFF1F122E), // Deep Plum
+            Color(0xFF1E293B)  // Slate
+        )
+    }
+    val whitePresets = remember {
+        listOf(
+            Color(0xFFFFF6E0), // Warm Cream
+            Color(0xFFE6F7FF), // Ice Sky
+            Color(0xFFE6FFF4), // Mint Mist
+            Color(0xFFFFEBF0), // Blossom
+            Color(0xFFF1EBFF), // Soft Lavender
+            Color(0xFFE2E8F0)  // Soft Silver
+        )
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -272,8 +315,8 @@ private fun AppearanceDetailContent(
                                 label = stringResource(R.string.theme_pure_dark),
                                 desc = stringResource(R.string.onboarding_theme_pure_dark_desc),
                                 icon = PixelIconType.CONTRAST,
-                                swatchPrimary = PureWhite,
-                                swatchBg = PureBlack,
+                                swatchPrimary = colors.pureWhite,
+                                swatchBg = colors.pureBlack,
                                 selected = state.themeMode == AppThemeMode.PURE_DARK,
                                 onClick = { onSelectThemeMode(AppThemeMode.PURE_DARK) },
                                 tag = "theme_option_pure_dark",
@@ -285,8 +328,74 @@ private fun AppearanceDetailContent(
             }
         }
 
+        // Black & White Color Customization Card
         item {
             PixelEntranceBox(index = 1) {
+                val hasCustomBw = state.customBlackArgb != null || state.customWhiteArgb != null
+                PixelCard(
+                    containerColor = colors.surfaceCard,
+                    modifier = Modifier.testTag("settings_bw_colors_card")
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.bw_colors_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.ink
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.bw_colors_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.mutedText
+                                )
+                            }
+                            if (hasCustomBw) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                PixelButton(
+                                    text = stringResource(R.string.bw_reset_all_btn),
+                                    icon = PixelIconType.CLEAR,
+                                    onClick = onResetCustomColors,
+                                    containerColor = if (colors.isPureDark) colors.pureWhite else colors.coralLight,
+                                    contentColor = if (colors.isPureDark) colors.pureBlack else PixelInk,
+                                    modifier = Modifier.testTag("reset_bw_colors_btn")
+                                )
+                            }
+                        }
+
+                        ColorOverrideRow(
+                            label = stringResource(R.string.bw_black_label),
+                            selectedArgb = state.customBlackArgb,
+                            defaultColor = PureBlack,
+                            presets = blackPresets,
+                            onSelectArgb = onSetCustomBlackArgb,
+                            onOpenCustomPicker = { editingBlackPicker = true },
+                            pickerButtonTag = "custom_black_picker_btn",
+                            badgeTag = "custom_black_current_badge"
+                        )
+
+                        ColorOverrideRow(
+                            label = stringResource(R.string.bw_white_label),
+                            selectedArgb = state.customWhiteArgb,
+                            defaultColor = PureWhite,
+                            presets = whitePresets,
+                            onSelectArgb = onSetCustomWhiteArgb,
+                            onOpenCustomPicker = { editingWhitePicker = true },
+                            pickerButtonTag = "custom_white_picker_btn",
+                            badgeTag = "custom_white_current_badge"
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            PixelEntranceBox(index = 2) {
                 PixelCard(containerColor = colors.surfaceCard) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
@@ -339,6 +448,219 @@ private fun AppearanceDetailContent(
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
     }
+
+    if (editingBlackPicker) {
+        CustomColorPickerDialog(
+            title = stringResource(R.string.bw_picker_title_black),
+            initialColor = state.customBlackArgb?.let { Color(it) } ?: PureBlack,
+            defaultColor = PureBlack,
+            quickPalette = blackPresets,
+            onDismiss = { editingBlackPicker = false },
+            onApplyColor = { argb ->
+                onSetCustomBlackArgb(argb)
+                editingBlackPicker = false
+            }
+        )
+    }
+
+    if (editingWhitePicker) {
+        CustomColorPickerDialog(
+            title = stringResource(R.string.bw_picker_title_white),
+            initialColor = state.customWhiteArgb?.let { Color(it) } ?: PureWhite,
+            defaultColor = PureWhite,
+            quickPalette = whitePresets,
+            onDismiss = { editingWhitePicker = false },
+            onApplyColor = { argb ->
+                onSetCustomWhiteArgb(argb)
+                editingWhitePicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ColorOverrideRow(
+    label: String,
+    selectedArgb: Int?,
+    defaultColor: Color,
+    presets: List<Color>,
+    onSelectArgb: (Int?) -> Unit,
+    onOpenCustomPicker: () -> Unit,
+    pickerButtonTag: String,
+    badgeTag: String
+) {
+    val colors = PixelTheme.colors
+    val view = LocalView.current
+    val activeColor = selectedArgb?.let { Color(it) } ?: defaultColor
+    val hexText = selectedArgb?.let { argb ->
+        String.format("#%02X%02X%02X", (argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (colors.isPureDark) colors.pureBlack else colors.folderSurface)
+            .border(1.5.dp, colors.border, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(activeColor)
+                        .border(1.5.dp, colors.border, RoundedCornerShape(8.dp))
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            PixelBadge(
+                text = hexText ?: stringResource(R.string.bw_default_badge),
+                containerColor = if (colors.isPureDark) colors.pureWhite else colors.surfaceCard,
+                contentColor = if (colors.isPureDark) colors.pureBlack else colors.ink,
+                modifier = Modifier.testTag(badgeTag)
+            )
+        }
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Default swatch
+            item(key = "default") {
+                val isSelected = selectedArgb == null
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(defaultColor)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.5.dp,
+                            color = if (isSelected) colors.cyan else colors.border,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(),
+                            onClick = {
+                                view.performPixelTickHaptic()
+                                onSelectArgb(null)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        PixelIcon(
+                            type = PixelIconType.CHECK,
+                            contentDescription = stringResource(R.string.bw_default_badge),
+                            tint = if (defaultColor == PureBlack) PureWhite else PixelInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            itemsIndexed(presets) { _, preset ->
+                val presetArgb = preset.toArgb()
+                val isSelected = selectedArgb == presetArgb
+                val checkTint = if (
+                    ((presetArgb shr 16) and 0xFF) * 0.299f +
+                    ((presetArgb shr 8) and 0xFF) * 0.587f +
+                    (presetArgb and 0xFF) * 0.114f < 140f
+                ) {
+                    PureWhite
+                } else {
+                    PixelInk
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(preset)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.5.dp,
+                            color = if (isSelected) colors.cyan else colors.border,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(),
+                            onClick = {
+                                view.performPixelTickHaptic()
+                                onSelectArgb(presetArgb)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        PixelIcon(
+                            type = PixelIconType.CHECK,
+                            contentDescription = null,
+                            tint = checkTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            // Custom RGB Picker Button
+            item(key = "custom_picker") {
+                Row(
+                    modifier = Modifier
+                        .height(48.dp)
+                        .minimumInteractiveComponentSize()
+                        .testTag(pickerButtonTag)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (colors.isPureDark) colors.pureWhite else colors.cyanLight)
+                        .border(1.5.dp, colors.border, RoundedCornerShape(12.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(),
+                            onClick = {
+                                view.performPixelTapHaptic()
+                                onOpenCustomPicker()
+                            }
+                        )
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PixelIcon(
+                        type = PixelIconType.PALETTE,
+                        contentDescription = stringResource(R.string.bw_custom_picker_btn),
+                        tint = if (colors.isPureDark) colors.pureBlack else colors.ink,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.bw_custom_picker_btn),
+                        fontFamily = SilkscreenFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = if (colors.isPureDark) colors.pureBlack else colors.ink
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -370,12 +692,12 @@ private fun LanguageDetailContent(
                     val shape = RoundedCornerShape(14.dp)
                     val langRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.96f)
                     val targetBg = when {
-                        colors.isPureDark -> if (selected) PureWhite else PureBlack
+                        colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
                         selected -> colors.cyanLight
                         else -> colors.surfaceCard
                     }
                     val targetFg = when {
-                        colors.isPureDark -> if (selected) PureBlack else PureWhite
+                        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
                         else -> colors.ink
                     }
                     val bgColor by animateColorAsState(targetBg, tween(200), label = "lang_detail_bg")
@@ -421,12 +743,12 @@ private fun LanguageDetailContent(
                                     else R.string.onboarding_lang_ltr_tag
                                 ),
                                 containerColor = when {
-                                    colors.isPureDark -> if (selected) PureBlack else PureWhite
+                                    colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
                                     selected -> colors.surfaceCard
                                     else -> colors.folderSurface
                                 },
                                 contentColor = when {
-                                    colors.isPureDark -> if (selected) PureWhite else PureBlack
+                                    colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
                                     else -> colors.ink
                                 }
                             )
@@ -440,7 +762,7 @@ private fun LanguageDetailContent(
                             PixelIcon(
                                 type = PixelIconType.CHECK_CIRCLE,
                                 contentDescription = null,
-                                tint = if (colors.isPureDark) PureBlack else colors.cyan,
+                                tint = if (colors.isPureDark) colors.pureBlack else colors.cyan,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -749,7 +1071,7 @@ private fun OfflineStorageDetailContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (colors.isPureDark) PureBlack else colors.yellowLight)
+                                .background(if (colors.isPureDark) colors.pureBlack else colors.yellowLight)
                                 .border(1.5.dp, colors.border, RoundedCornerShape(10.dp))
                                 .padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -763,7 +1085,7 @@ private fun OfflineStorageDetailContent(
                                     ),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = when {
-                                        colors.isPureDark -> PureWhite
+                                        colors.isPureDark -> colors.pureWhite
                                         colors.isDark -> colors.yellow
                                         else -> colors.ink
                                     }
@@ -862,9 +1184,9 @@ private fun NotificationsDetailContent(
                         if (notifGranted) {
                             PixelBadge(
                                 text = stringResource(R.string.notif_enabled_badge),
-                                containerColor = if (colors.isPureDark) PureWhite else colors.mintLight,
+                                containerColor = if (colors.isPureDark) colors.pureWhite else colors.mintLight,
                                 contentColor = when {
-                                    colors.isPureDark -> PureBlack
+                                    colors.isPureDark -> colors.pureBlack
                                     colors.isDark -> colors.mint
                                     else -> PixelInk
                                 }
@@ -907,7 +1229,7 @@ private fun ThemeDetailCard(
     val shape = RoundedCornerShape(12.dp)
     val chipBg by animateColorAsState(
         targetValue = when {
-            colors.isPureDark -> if (selected) PureWhite else PureBlack
+            colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
             selected -> colors.cyanLight
             else -> colors.folderSurface
         },
@@ -915,11 +1237,11 @@ private fun ThemeDetailCard(
         label = "theme_detail_bg"
     )
     val chipFg = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite
+        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
         else -> colors.ink
     }
     val subFg = when {
-        colors.isPureDark -> if (selected) PureBlack else PureWhite.copy(alpha = 0.8f)
+        colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite.copy(alpha = 0.8f)
         else -> colors.mutedText
     }
     val selectedPop by animateFloatAsState(
@@ -978,7 +1300,7 @@ private fun ThemeDetailCard(
                 PixelIcon(
                     type = PixelIconType.CHECK_CIRCLE,
                     contentDescription = null,
-                    tint = if (colors.isPureDark) PureBlack else colors.cyan,
+                    tint = if (colors.isPureDark) colors.pureBlack else colors.cyan,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -1008,13 +1330,14 @@ private fun ThemeDetailCard(
 private fun pixelSwitchColors(
     checkedAccent: Color = PixelTheme.colors.cyan
 ) = if (PixelTheme.colors.isPureDark) {
+    val c = PixelTheme.colors
     SwitchDefaults.colors(
-        checkedThumbColor = PureBlack,
-        checkedTrackColor = PureWhite,
-        checkedBorderColor = PureWhite,
-        uncheckedThumbColor = PureWhite,
-        uncheckedTrackColor = PureBlack,
-        uncheckedBorderColor = PureWhite
+        checkedThumbColor = c.pureBlack,
+        checkedTrackColor = c.pureWhite,
+        checkedBorderColor = c.pureWhite,
+        uncheckedThumbColor = c.pureWhite,
+        uncheckedTrackColor = c.pureBlack,
+        uncheckedBorderColor = c.pureWhite
     )
 } else {
     SwitchDefaults.colors(checkedTrackColor = checkedAccent)

@@ -263,7 +263,7 @@ fun PixelEasterEggDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    if (colors.isPureDark) PureBlack.copy(alpha = 0.88f)
+                    if (colors.isPureDark) colors.pureBlack.copy(alpha = 0.88f)
                     else Color(0xFF0A111E).copy(alpha = 0.68f)
                 )
                 .clickable(
@@ -278,7 +278,7 @@ fun PixelEasterEggDialog(
             val stageShape = RoundedCornerShape(22.dp)
 
             val shellBrush = if (colors.isPureDark) {
-                Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                Brush.verticalGradient(listOf(colors.pureBlack, colors.pureBlack))
             } else if (colors.isDark) {
                 Brush.verticalGradient(listOf(Color(0xFF1A253B), Color(0xFF131B2C)))
             } else {
@@ -286,7 +286,7 @@ fun PixelEasterEggDialog(
             }
 
             val stageBrush = if (colors.isPureDark) {
-                Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                Brush.verticalGradient(listOf(colors.pureBlack, colors.pureBlack))
             } else if (colors.isDark) {
                 Brush.verticalGradient(listOf(Color(0xFF10192B), Color(0xFF1C2944)))
             } else {
@@ -316,7 +316,7 @@ fun PixelEasterEggDialog(
                     .background(shellBrush)
                     .border(
                         width = if (colors.isPureDark) 2.5.dp else 1.5.dp,
-                        color = if (colors.isPureDark) PureWhite else colors.cyan.copy(alpha = 0.42f),
+                        color = if (colors.isPureDark) colors.pureWhite else colors.cyan.copy(alpha = 0.42f),
                         shape = cardShape
                     )
                     .clickable(
@@ -336,20 +336,20 @@ fun PixelEasterEggDialog(
                 ) {
                     PixelBadge(
                         text = stringResource(R.string.about_easter_badge),
-                        containerColor = if (colors.isPureDark) PureWhite else colors.yellowLight,
-                        contentColor = if (colors.isPureDark) PureBlack else PixelInk
+                        containerColor = if (colors.isPureDark) colors.pureWhite else colors.yellowLight,
+                        contentColor = if (colors.isPureDark) colors.pureBlack else PixelInk
                     )
                     if (comboCount > 0) {
                         PixelBadge(
                             text = stringResource(R.string.about_easter_combo_format, comboCount),
-                            containerColor = if (colors.isPureDark) PureWhite else colors.coral,
-                            contentColor = if (colors.isPureDark) PureBlack else PureWhite
+                            containerColor = if (colors.isPureDark) colors.pureWhite else colors.coral,
+                            contentColor = if (colors.isPureDark) colors.pureBlack else colors.pureWhite
                         )
                     } else {
                         PixelBadge(
                             text = "v1.0",
-                            containerColor = if (colors.isPureDark) PureBlack else colors.cyanLight,
-                            contentColor = if (colors.isPureDark) PureWhite else colors.ink
+                            containerColor = if (colors.isPureDark) colors.pureBlack else colors.cyanLight,
+                            contentColor = if (colors.isPureDark) colors.pureWhite else colors.ink
                         )
                     }
                 }
@@ -365,7 +365,7 @@ fun PixelEasterEggDialog(
                         .background(stageBrush)
                         .border(
                             width = if (colors.isPureDark) 2.dp else 1.5.dp,
-                            color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                            color = if (colors.isPureDark) colors.pureWhite else colors.border.copy(alpha = 0.14f),
                             shape = stageShape
                         )
                         .clickable(
@@ -377,7 +377,7 @@ fun PixelEasterEggDialog(
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val particlePalette = if (colors.isPureDark) {
-                            listOf(PureWhite)
+                            listOf(colors.pureWhite)
                         } else {
                             listOf(
                                 PixelCyan,
@@ -391,7 +391,7 @@ fun PixelEasterEggDialog(
                         // Soft ambient glow halo behind egg/mascot
                         val center = Offset(size.width / 2f, size.height * 0.54f)
                         val haloColor = if (colors.isPureDark) {
-                            PureWhite.copy(alpha = 0.08f)
+                            colors.pureWhite.copy(alpha = 0.08f)
                         } else {
                             particlePalette[paletteShift % particlePalette.size].copy(alpha = 0.20f + 0.10f * glowPulse)
                         }
@@ -432,7 +432,7 @@ fun PixelEasterEggDialog(
                         val shadowH = 7.dp.toPx()
                         val shadowY = size.height * 0.82f
                         drawRect(
-                            color = if (colors.isPureDark) PureWhite.copy(alpha = 0.25f) else colors.ink.copy(alpha = 0.14f),
+                            color = if (colors.isPureDark) colors.pureWhite.copy(alpha = 0.25f) else colors.ink.copy(alpha = 0.14f),
                             topLeft = Offset(center.x - shadowW / 2f, shadowY),
                             size = Size(shadowW, shadowH)
                         )
@@ -455,13 +455,13 @@ fun PixelEasterEggDialog(
                                     cellWidth = unit,
                                     cellHeight = unit * squashY,
                                     colorMap = mapOf(
-                                        'O' to if (colors.isPureDark) PureWhite else PixelInk,
-                                        'W' to if (colors.isPureDark) PureBlack else Color(0xFFFFFCF2),
-                                        'C' to if (colors.isPureDark) PureWhite else PixelCyan,
-                                        'M' to if (colors.isPureDark) PureWhite else PixelMint,
-                                        'P' to if (colors.isPureDark) PureWhite else PixelCoral,
-                                        'Y' to if (colors.isPureDark) PureWhite else PixelYellow,
-                                        'K' to if (colors.isPureDark) PureWhite else PixelInk
+                                        'O' to if (colors.isPureDark) colors.pureWhite else PixelInk,
+                                        'W' to if (colors.isPureDark) colors.pureBlack else Color(0xFFFFFCF2),
+                                        'C' to if (colors.isPureDark) colors.pureWhite else PixelCyan,
+                                        'M' to if (colors.isPureDark) colors.pureWhite else PixelMint,
+                                        'P' to if (colors.isPureDark) colors.pureWhite else PixelCoral,
+                                        'Y' to if (colors.isPureDark) colors.pureWhite else PixelYellow,
+                                        'K' to if (colors.isPureDark) colors.pureWhite else PixelInk
                                     )
                                 )
                             }
@@ -474,12 +474,12 @@ fun PixelEasterEggDialog(
                                 val baseLeft = center.x - (14 * unit) / 2f
                                 val baseTop = center.y - (16 * unit) / 2f
                                 val eggColors = mapOf(
-                                    'O' to if (colors.isPureDark) PureWhite else PixelInk,
-                                    'W' to if (colors.isPureDark) PureBlack else Color(0xFFFFFCF2),
-                                    'C' to if (colors.isPureDark) PureWhite else PixelCyan,
-                                    'M' to if (colors.isPureDark) PureWhite else PixelMint,
-                                    'P' to if (colors.isPureDark) PureWhite else PixelCoral,
-                                    'Y' to if (colors.isPureDark) PureWhite else PixelYellow
+                                    'O' to if (colors.isPureDark) colors.pureWhite else PixelInk,
+                                    'W' to if (colors.isPureDark) colors.pureBlack else Color(0xFFFFFCF2),
+                                    'C' to if (colors.isPureDark) colors.pureWhite else PixelCyan,
+                                    'M' to if (colors.isPureDark) colors.pureWhite else PixelMint,
+                                    'P' to if (colors.isPureDark) colors.pureWhite else PixelCoral,
+                                    'Y' to if (colors.isPureDark) colors.pureWhite else PixelYellow
                                 )
                                 drawPixelMatrix(
                                     matrix = PIXEL_EGG_TOP_HALF,
@@ -522,14 +522,14 @@ fun PixelEasterEggDialog(
                                     cellWidth = unit,
                                     cellHeight = unit,
                                     colorMap = mapOf(
-                                        'O' to if (colors.isPureDark) PureWhite else PixelInk,
-                                        'Y' to if (colors.isPureDark) PureWhite else DarkYellow,
-                                        'L' to if (colors.isPureDark) PureWhite else PixelYellowLight,
-                                        'B' to if (colors.isPureDark) PureBlack else DarkCoral,
-                                        'H' to if (colors.isPureDark) PureWhite else accentMain,
-                                        'C' to if (colors.isPureDark) PureWhite else accentSub,
-                                        'E' to if (colors.isPureDark) PureBlack else PixelInk,
-                                        'W' to if (colors.isPureDark) PureBlack else PureWhite
+                                        'O' to if (colors.isPureDark) colors.pureWhite else PixelInk,
+                                        'Y' to if (colors.isPureDark) colors.pureWhite else DarkYellow,
+                                        'L' to if (colors.isPureDark) colors.pureWhite else PixelYellowLight,
+                                        'B' to if (colors.isPureDark) colors.pureBlack else DarkCoral,
+                                        'H' to if (colors.isPureDark) colors.pureWhite else accentMain,
+                                        'C' to if (colors.isPureDark) colors.pureWhite else accentSub,
+                                        'E' to if (colors.isPureDark) colors.pureBlack else PixelInk,
+                                        'W' to if (colors.isPureDark) colors.pureBlack else colors.pureWhite
                                     )
                                 )
 
@@ -545,12 +545,12 @@ fun PixelEasterEggDialog(
                                 drawMiniPixelNote(
                                     topLeft = noteA,
                                     unit = 3.dp.toPx(),
-                                    color = if (colors.isPureDark) PureWhite else accentMain
+                                    color = if (colors.isPureDark) colors.pureWhite else accentMain
                                 )
                                 drawMiniPixelNote(
                                     topLeft = noteB,
                                     unit = 3.dp.toPx(),
-                                    color = if (colors.isPureDark) PureWhite else accentSub
+                                    color = if (colors.isPureDark) colors.pureWhite else accentSub
                                 )
                             }
                         }
@@ -625,8 +625,8 @@ fun PixelEasterEggDialog(
                             view.performPixelTickHaptic()
                             runId++
                         },
-                        containerColor = if (colors.isPureDark) PureBlack else colors.cyanLight,
-                        contentColor = if (colors.isPureDark) PureWhite else colors.ink,
+                        containerColor = if (colors.isPureDark) colors.pureBlack else colors.cyanLight,
+                        contentColor = if (colors.isPureDark) colors.pureWhite else colors.ink,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("easter_egg_replay_btn")
@@ -638,8 +638,8 @@ fun PixelEasterEggDialog(
                             view.performPixelTickHaptic()
                             onDismiss()
                         },
-                        containerColor = if (colors.isPureDark) PureWhite else colors.coral,
-                        contentColor = if (colors.isPureDark) PureBlack else PureWhite,
+                        containerColor = if (colors.isPureDark) colors.pureWhite else colors.coral,
+                        contentColor = if (colors.isPureDark) colors.pureBlack else colors.pureWhite,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("easter_egg_close_btn")

@@ -156,8 +156,8 @@ fun HomeScreen(
                                             colors = if (colors.isPureDark) {
                                                 listOf(
                                                     Color.Transparent,
-                                                    PureBlack.copy(alpha = 0.85f),
-                                                    PureBlack
+                                                    colors.pureBlack.copy(alpha = 0.85f),
+                                                    colors.pureBlack
                                                 )
                                             } else {
                                                 listOf(
@@ -176,14 +176,14 @@ fun HomeScreen(
                             ) {
                                 PixelBadge(
                                     text = stringResource(R.string.tracks_count_format, state.visibleTracks.size),
-                                    containerColor = if (colors.isPureDark) PureBlack else colors.surfaceCard.copy(alpha = 0.92f),
+                                    containerColor = if (colors.isPureDark) colors.pureBlack else colors.surfaceCard.copy(alpha = 0.92f),
                                     contentColor = colors.ink
                                 )
                                 PixelBadge(
                                     text = "${state.offlineReadyCount} ${stringResource(R.string.badge_offline_ready)}",
                                     containerColor = colors.mintLight,
                                     contentColor = when {
-                                        colors.isPureDark -> PureBlack
+                                        colors.isPureDark -> colors.pureBlack
                                         colors.isDark -> colors.mint
                                         else -> PixelInk
                                     }
@@ -198,7 +198,7 @@ fun HomeScreen(
                                 PixelBadge(
                                     text = stringResource(R.string.tagline_arcade),
                                     containerColor = colors.yellow,
-                                    contentColor = if (colors.isPureDark) PureBlack else PixelInk,
+                                    contentColor = if (colors.isPureDark) colors.pureBlack else PixelInk,
                                     modifier = Modifier.graphicsLayer {
                                         translationY = badgeFloatY
                                     }
@@ -213,7 +213,7 @@ fun HomeScreen(
                                 Text(
                                     text = stringResource(R.string.hero_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (colors.isPureDark) PureWhite else Color.White.copy(alpha = 0.9f)
+                                    color = if (colors.isPureDark) colors.pureWhite else Color.White.copy(alpha = 0.9f)
                                 )
                             }
                         }
@@ -431,14 +431,14 @@ private fun HomeQuickStatTile(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(if (colors.isPureDark) PureBlack else accentSurface)
+                        .background(if (colors.isPureDark) colors.pureBlack else accentSurface)
                         .border(1.5.dp, colors.border, RoundedCornerShape(7.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     PixelIcon(
                         type = icon,
                         contentDescription = null,
-                        tint = if (colors.isPureDark) PureWhite else accentColor,
+                        tint = if (colors.isPureDark) colors.pureWhite else accentColor,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -492,7 +492,7 @@ private fun HomeSectionHeader(
                 PixelIcon(
                     type = icon,
                     contentDescription = null,
-                    tint = if (colors.isPureDark) PureWhite else iconTint,
+                    tint = if (colors.isPureDark) colors.pureWhite else iconTint,
                     modifier = Modifier.size(17.dp)
                 )
             }
@@ -554,7 +554,7 @@ private fun QuickPlaylistCard(
     val colors = PixelTheme.colors
     val bgColor = colors.cardColors[item.playlist.colorIndex.mod(colors.cardColors.size)]
     val accentBarColor = if (colors.isPureDark) {
-        PureWhite
+        colors.pureWhite
     } else {
         listOf(colors.cyan, colors.coral, colors.yellow, colors.mint)[
             item.playlist.colorIndex.mod(4)
@@ -631,7 +631,7 @@ private fun QuickPlaylistCard(
                     PixelIcon(
                         type = PixelIconType.PLAY,
                         contentDescription = null,
-                        tint = if (colors.isPureDark) PureWhite else accentBarColor,
+                        tint = if (colors.isPureDark) colors.pureWhite else accentBarColor,
                         modifier = Modifier.size(14.dp)
                     )
                 }

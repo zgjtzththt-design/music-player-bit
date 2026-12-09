@@ -88,7 +88,7 @@ fun AudioFxBottomSheet(
     val view = LocalView.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-    val sheetBg = if (colors.isPureDark) PureBlack else colors.creamSurface
+    val sheetBg = if (colors.isPureDark) colors.pureBlack else colors.creamSurface
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -122,7 +122,7 @@ fun AudioFxBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 10.dp, height = 6.dp)
-                            .background(if (colors.isPureDark) PureWhite else colors.cyan)
+                            .background(if (colors.isPureDark) colors.pureWhite else colors.cyan)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
@@ -135,7 +135,7 @@ fun AudioFxBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 10.dp, height = 6.dp)
-                            .background(if (colors.isPureDark) PureWhite else colors.coral)
+                            .background(if (colors.isPureDark) colors.pureWhite else colors.coral)
                     )
                 }
 
@@ -155,14 +155,14 @@ fun AudioFxBottomSheet(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (colors.isPureDark) PureBlack else colors.cyanLight)
+                                .background(if (colors.isPureDark) colors.pureBlack else colors.cyanLight)
                                 .border(1.8.dp, colors.border, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             PixelIcon(
                                 type = PixelIconType.EQUALIZER,
                                 contentDescription = null,
-                                tint = if (colors.isPureDark) PureWhite else colors.cyan,
+                                tint = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -195,7 +195,7 @@ fun AudioFxBottomSheet(
                                 .clip(toggleShape)
                                 .background(
                                     when {
-                                        colors.isPureDark -> if (audioFx.enabled) PureWhite else PureBlack
+                                        colors.isPureDark -> if (audioFx.enabled) colors.pureWhite else colors.pureBlack
                                         audioFx.enabled -> colors.mint
                                         else -> colors.surfaceCard
                                     }
@@ -220,7 +220,7 @@ fun AudioFxBottomSheet(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 color = when {
-                                    colors.isPureDark -> if (audioFx.enabled) PureBlack else PureWhite
+                                    colors.isPureDark -> if (audioFx.enabled) colors.pureBlack else colors.pureWhite
                                     audioFx.enabled -> PixelInk
                                     else -> colors.mutedText
                                 }
@@ -273,7 +273,7 @@ fun AudioFxBottomSheet(
                                 .clip(chipShape)
                                 .background(
                                     when {
-                                        colors.isPureDark -> if (selected) PureWhite else PureBlack
+                                        colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
                                         selected -> colors.cyan
                                         else -> colors.surfaceCard
                                     }
@@ -295,7 +295,7 @@ fun AudioFxBottomSheet(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
-                                    colors.isPureDark -> if (selected) PureBlack else PureWhite
+                                    colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
                                     selected -> Color.White
                                     else -> colors.ink
                                 }
@@ -337,7 +337,7 @@ fun AudioFxBottomSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val bandColors = if (colors.isPureDark) {
-                                listOf(PureWhite, PureWhite, PureWhite, PureWhite, PureWhite)
+                                listOf(colors.pureWhite, colors.pureWhite, colors.pureWhite, colors.pureWhite, colors.pureWhite)
                             } else {
                                 listOf(colors.coral, colors.yellow, colors.mint, colors.cyan, colors.coral)
                             }
@@ -381,7 +381,7 @@ fun AudioFxBottomSheet(
                                 text = "$bassPercent%",
                                 style = PixelTimerTextStyle,
                                 fontWeight = FontWeight.Bold,
-                                color = if (colors.isPureDark) PureWhite else colors.coral
+                                color = if (colors.isPureDark) colors.pureWhite else colors.coral
                             )
                         }
                         PixelSeekBar(
@@ -415,7 +415,7 @@ fun AudioFxBottomSheet(
                                 PixelIcon(
                                     type = PixelIconType.SPEED,
                                     contentDescription = null,
-                                    tint = if (colors.isPureDark) PureWhite else colors.cyan,
+                                    tint = if (colors.isPureDark) colors.pureWhite else colors.cyan,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
@@ -429,7 +429,7 @@ fun AudioFxBottomSheet(
                                 text = String.format(java.util.Locale.US, "%.2fx", audioFx.speed),
                                 style = PixelTimerTextStyle,
                                 fontWeight = FontWeight.Bold,
-                                color = if (colors.isPureDark) PureWhite else colors.cyan
+                                color = if (colors.isPureDark) colors.pureWhite else colors.cyan
                             )
                         }
 
@@ -586,7 +586,7 @@ private fun PixelVerticalEqFader(
                 val trackW = size.width
                 val trackH = size.height
                 drawRect(
-                    color = if (colors.isPureDark) PureBlack else colors.creamSurface,
+                    color = if (colors.isPureDark) colors.pureBlack else colors.creamSurface,
                     topLeft = Offset.Zero,
                     size = Size(trackW, trackH)
                 )
@@ -603,7 +603,7 @@ private fun PixelVerticalEqFader(
                     val segY = pad + (segments - 1 - s) * (segH + gap)
                     val active = s < activeCount
                     val segColor = when {
-                        colors.isPureDark -> if (active) PureWhite else PureBlack
+                        colors.isPureDark -> if (active) colors.pureWhite else colors.pureBlack
                         !enabled -> if (active) colors.mutedText.copy(alpha = 0.45f) else colors.surfaceTint
                         active -> accentColor
                         else -> colors.surfaceTint
@@ -626,7 +626,7 @@ private fun PixelVerticalEqFader(
                 val thumbH = 9.dp.toPx()
                 val thumbY = (trackH - thumbH) * (1f - smoothNorm)
                 drawRect(
-                    color = if (colors.isPureDark) PureWhite else colors.ink,
+                    color = if (colors.isPureDark) colors.pureWhite else colors.ink,
                     topLeft = Offset(-3.dp.toPx(), thumbY),
                     size = Size(trackW + 6.dp.toPx(), thumbH)
                 )
@@ -662,7 +662,7 @@ private fun SpeedVibePill(
             .clip(shape)
             .background(
                 when {
-                    colors.isPureDark -> if (selected) PureWhite else PureBlack
+                    colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
                     selected -> colors.yellow
                     else -> colors.creamSurface
                 }
@@ -684,7 +684,7 @@ private fun SpeedVibePill(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = when {
-                colors.isPureDark -> if (selected) PureBlack else PureWhite
+                colors.isPureDark -> if (selected) colors.pureBlack else colors.pureWhite
                 selected -> PixelInk
                 else -> colors.ink
             },

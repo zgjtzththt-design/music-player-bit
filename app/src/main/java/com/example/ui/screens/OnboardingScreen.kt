@@ -170,10 +170,10 @@ fun OnboardingScreen(
         // Ambient drifting 8-bit background canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
             val grid = 10.dp.toPx()
-            val accentA = if (colors.isPureDark) PureWhite else colors.cyan
-            val accentB = if (colors.isPureDark) PureWhite else colors.coral
-            val accentC = if (colors.isPureDark) PureWhite else colors.yellow
-            val accentD = if (colors.isPureDark) PureWhite else colors.mint
+            val accentA = if (colors.isPureDark) colors.pureWhite else colors.cyan
+            val accentB = if (colors.isPureDark) colors.pureWhite else colors.coral
+            val accentC = if (colors.isPureDark) colors.pureWhite else colors.yellow
+            val accentD = if (colors.isPureDark) colors.pureWhite else colors.mint
             val palette = listOf(accentA, accentB, accentC, accentD)
 
             // Subtle floating pixel stars & music squares
@@ -328,8 +328,8 @@ private fun OnboardingTopBar(
                 )
                 val dotColor by animateColorAsState(
                     targetValue = when {
-                        colors.isPureDark && (active || completed) -> PureWhite
-                        colors.isPureDark -> PureBlack
+                        colors.isPureDark && (active || completed) -> colors.pureWhite
+                        colors.isPureDark -> colors.pureBlack
                         active -> colors.cyan
                         completed -> colors.mint
                         else -> colors.surfaceCard
@@ -565,7 +565,7 @@ private fun WelcomeHiStep(
                                 .size(9.dp)
                                 .background(
                                     when {
-                                        colors.isPureDark -> if (ledOn) PureWhite else PureBlack
+                                        colors.isPureDark -> if (ledOn) colors.pureWhite else colors.pureBlack
                                         ledOn -> colors.coral
                                         else -> colors.coralLight
                                     }
@@ -589,7 +589,7 @@ private fun WelcomeHiStep(
                                     .height(10.dp)
                                     .background(
                                         when {
-                                            colors.isPureDark -> PureWhite
+                                            colors.isPureDark -> colors.pureWhite
                                             idx == 0 -> colors.cyan
                                             idx == 1 -> colors.mint
                                             else -> colors.yellow
@@ -604,13 +604,13 @@ private fun WelcomeHiStep(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Dark CRT Pixel Screen Bezel
-                val screenBg = if (colors.isPureDark) PureBlack else Color(0xFF0E1726)
+                val screenBg = if (colors.isPureDark) colors.pureBlack else Color(0xFF0E1726)
                 val screenInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (colors.isPureDark) PureBlack else Color(0xFF1F2A3C))
+                        .background(if (colors.isPureDark) colors.pureBlack else Color(0xFF1F2A3C))
                         .border(2.5.dp, colors.border, RoundedCornerShape(12.dp))
                         .padding(8.dp)
                 ) {
@@ -619,7 +619,7 @@ private fun WelcomeHiStep(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .background(screenBg)
-                            .border(2.dp, if (colors.isPureDark) PureWhite else Color(0xFF334766), RoundedCornerShape(8.dp))
+                            .border(2.dp, if (colors.isPureDark) colors.pureWhite else Color(0xFF334766), RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = screenInteraction,
                                 indication = null,
@@ -648,7 +648,7 @@ private fun WelcomeHiStep(
                             val startX = (size.width - totalW) / 2f
                             val baseY = size.height - cell * 0.4f
                             val crtColors = if (colors.isPureDark) {
-                                listOf(PureWhite)
+                                listOf(colors.pureWhite)
                             } else {
                                 listOf(DarkCyan, colors.mint, colors.yellow, colors.coral)
                             }
@@ -701,8 +701,8 @@ private fun WelcomeHiStep(
                                                 rotationZ = hiWiggle
                                                 alpha = hiBadgePop.value.coerceIn(0f, 1f)
                                             }
-                                            .background(if (colors.isPureDark) PureWhite else colors.yellow)
-                                            .border(1.8.dp, if (colors.isPureDark) PureWhite else PureBlack)
+                                            .background(if (colors.isPureDark) colors.pureWhite else colors.yellow)
+                                            .border(1.8.dp, if (colors.isPureDark) colors.pureWhite else colors.pureBlack)
                                             .padding(horizontal = 10.dp, vertical = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -712,14 +712,14 @@ private fun WelcomeHiStep(
                                             fontFamily = SilkscreenFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
-                                            color = PureBlack
+                                            color = colors.pureBlack
                                         )
                                         Text(
                                             text = "_",
                                             fontFamily = SilkscreenFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
-                                            color = PureBlack.copy(alpha = if (cursorBlink > 0.5f) 1f else 0.15f)
+                                            color = colors.pureBlack.copy(alpha = if (cursorBlink > 0.5f) 1f else 0.15f)
                                         )
                                     }
 
@@ -764,12 +764,12 @@ private fun WelcomeHiStep(
                                         val oy = (size.height - px * rows) / 2f
 
                                         val bodyColor = if (colors.isPureDark) {
-                                            PureWhite
+                                            colors.pureWhite
                                         } else {
                                             listOf(DarkCyan, colors.coral, colors.mint, colors.yellow)[paletteShift % 4]
                                         }
-                                        val eyeColor = if (colors.isPureDark) PureBlack else Color(0xFF0E1726)
-                                        val noteColor = if (colors.isPureDark) PureWhite else colors.yellow
+                                        val eyeColor = if (colors.isPureDark) colors.pureBlack else Color(0xFF0E1726)
+                                        val noteColor = if (colors.isPureDark) colors.pureWhite else colors.yellow
 
                                         sprite.forEachIndexed { r, line ->
                                             line.forEachIndexed { c, ch ->
@@ -804,14 +804,14 @@ private fun WelcomeHiStep(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     val crtPalette = if (colors.isPureDark) {
-                                        listOf(PureWhite)
+                                        listOf(colors.pureWhite)
                                     } else {
                                         listOf(
-                                            PureWhite,
+                                            colors.pureWhite,
                                             DarkCyan,
-                                            PureWhite,
+                                            colors.pureWhite,
                                             colors.coral,
-                                            PureWhite,
+                                            colors.pureWhite,
                                             DarkCyan,
                                             colors.yellow,
                                             colors.mint,
@@ -852,7 +852,7 @@ private fun WelcomeHiStep(
                                 text = stringResource(R.string.onboarding_tap_sparkle_hint),
                                 fontFamily = SilkscreenFontFamily,
                                 fontSize = 10.sp,
-                                color = if (colors.isPureDark) PureWhite.copy(alpha = 0.8f) else DarkCyan,
+                                color = if (colors.isPureDark) colors.pureWhite.copy(alpha = 0.8f) else DarkCyan,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -897,7 +897,7 @@ private fun WelcomeHiStep(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            val dpadColor = if (colors.isPureDark) PureWhite else colors.ink
+                            val dpadColor = if (colors.isPureDark) colors.pureWhite else colors.ink
                             // Horizontal arm
                             Box(
                                 modifier = Modifier
@@ -920,7 +920,7 @@ private fun WelcomeHiStep(
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
-                                    .background(if (colors.isPureDark) PureBlack else colors.surfaceCard)
+                                    .background(if (colors.isPureDark) colors.pureBlack else colors.surfaceCard)
                             )
                         }
 
@@ -950,8 +950,8 @@ private fun WelcomeHiStep(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val bRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
-                            val bBg = if (colors.isPureDark) PureBlack else colors.yellow
-                            val bFg = if (colors.isPureDark) PureWhite else PixelInk
+                            val bBg = if (colors.isPureDark) colors.pureBlack else colors.yellow
+                            val bFg = if (colors.isPureDark) colors.pureWhite else PixelInk
                             Box(
                                 modifier = Modifier
                                     .testTag("onboarding_b_btn")
@@ -982,8 +982,8 @@ private fun WelcomeHiStep(
                             }
 
                             val aRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.88f)
-                            val aBg = if (colors.isPureDark) PureWhite else colors.coral
-                            val aFg = if (colors.isPureDark) PureBlack else PureWhite
+                            val aBg = if (colors.isPureDark) colors.pureWhite else colors.coral
+                            val aFg = if (colors.isPureDark) colors.pureBlack else colors.pureWhite
                             Box(
                                 modifier = Modifier
                                     .testTag("onboarding_a_btn")
@@ -1026,8 +1026,8 @@ private fun WelcomeHiStep(
             knobText = stringResource(R.string.onboarding_slide_knob_next),
             hintText = stringResource(R.string.onboarding_slide_hint),
             icon = PixelIconType.PLAY,
-            knobColor = if (colors.isPureDark) PureWhite else colors.cyan,
-            knobContentColor = if (colors.isPureDark) PureBlack else colors.onAccent,
+            knobColor = if (colors.isPureDark) colors.pureWhite else colors.cyan,
+            knobContentColor = if (colors.isPureDark) colors.pureBlack else colors.onAccent,
             ambientPhase = ambientPhase,
             onTriggered = onContinue,
             modifier = Modifier.testTag("onboarding_next_btn")
@@ -1071,14 +1071,14 @@ private fun LanguageSetupStep(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (colors.isPureDark) PureBlack else colors.cyanLight)
+                            .background(if (colors.isPureDark) colors.pureBlack else colors.cyanLight)
                             .border(2.dp, colors.border, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.size(46.dp)) {
                             val grid = size.width / 8f
-                            val mainColor = if (colors.isPureDark) PureWhite else colors.cyan
-                            val accentColor = if (colors.isPureDark) PureWhite else colors.ink
+                            val mainColor = if (colors.isPureDark) colors.pureWhite else colors.cyan
+                            val accentColor = if (colors.isPureDark) colors.pureWhite else colors.ink
                             val globeRows = arrayOf(
                                 "..####..",
                                 ".######.",
@@ -1135,22 +1135,22 @@ private fun LanguageSetupStep(
 
                     val cardBg by animateColorAsState(
                         targetValue = when {
-                            colors.isPureDark -> if (selected) PureWhite else PureBlack
+                            colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
                             selected -> colors.cyanLight
                             else -> colors.surfaceCard
                         },
                         animationSpec = tween(200),
                         label = "lang_page_bg"
                     )
-                    val cardFg = if (colors.isPureDark && selected) PureBlack else colors.ink
-                    val subFg = if (colors.isPureDark && selected) PureBlack else colors.mutedText
+                    val cardFg = if (colors.isPureDark && selected) colors.pureBlack else colors.ink
+                    val subFg = if (colors.isPureDark && selected) colors.pureBlack else colors.mutedText
                     val badgeBg = if (colors.isPureDark) {
-                        if (selected) PureBlack else PureWhite
+                        if (selected) colors.pureBlack else colors.pureWhite
                     } else {
                         badgeColors[index % badgeColors.size]
                     }
                     val badgeFg = if (colors.isPureDark) {
-                        if (selected) PureWhite else PureBlack
+                        if (selected) colors.pureWhite else colors.pureBlack
                     } else {
                         PixelInk
                     }
@@ -1200,7 +1200,7 @@ private fun LanguageSetupStep(
                                     .size(44.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(badgeBg)
-                                    .border(2.dp, if (colors.isPureDark && selected) PureBlack else colors.border, RoundedCornerShape(8.dp)),
+                                    .border(2.dp, if (colors.isPureDark && selected) colors.pureBlack else colors.border, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -1237,7 +1237,7 @@ private fun LanguageSetupStep(
                                 PixelIcon(
                                     type = PixelIconType.CHECK_CIRCLE,
                                     contentDescription = null,
-                                    tint = if (colors.isPureDark) PureBlack else colors.cyan,
+                                    tint = if (colors.isPureDark) colors.pureBlack else colors.cyan,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -1252,8 +1252,8 @@ private fun LanguageSetupStep(
             knobText = stringResource(R.string.onboarding_slide_knob_next),
             hintText = stringResource(R.string.onboarding_slide_hint),
             icon = PixelIconType.PLAY,
-            knobColor = if (colors.isPureDark) PureWhite else colors.cyan,
-            knobContentColor = if (colors.isPureDark) PureBlack else colors.onAccent,
+            knobColor = if (colors.isPureDark) colors.pureWhite else colors.cyan,
+            knobContentColor = if (colors.isPureDark) colors.pureBlack else colors.onAccent,
             ambientPhase = ambientPhase,
             onTriggered = onContinue,
             modifier = Modifier.testTag("onboarding_lang_next_btn")
@@ -1294,14 +1294,14 @@ private fun ThemeSetupStep(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (colors.isPureDark) PureWhite else colors.coralLight)
+                                .background(if (colors.isPureDark) colors.pureWhite else colors.coralLight)
                                 .border(2.dp, colors.border, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             PixelIcon(
                                 type = PixelIconType.PALETTE,
                                 contentDescription = null,
-                                tint = if (colors.isPureDark) PureBlack else colors.coral,
+                                tint = if (colors.isPureDark) colors.pureBlack else colors.coral,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1339,14 +1339,14 @@ private fun ThemeSetupStep(
                                     rotationZ = (ambientPhase * 180f / PI.toFloat()) % 360f
                                 }
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (colors.isPureDark) PureWhite else colors.cyan)
+                                .background(if (colors.isPureDark) colors.pureWhite else colors.cyan)
                                 .border(1.8.dp, colors.border, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             PixelIcon(
                                 type = PixelIconType.MUSIC_NOTE,
                                 contentDescription = null,
-                                tint = if (colors.isPureDark) PureBlack else colors.onAccent,
+                                tint = if (colors.isPureDark) colors.pureBlack else colors.onAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1439,8 +1439,8 @@ private fun ThemeSetupStep(
             knobText = stringResource(R.string.onboarding_slide_knob_go),
             hintText = stringResource(R.string.onboarding_slide_finish_hint),
             icon = PixelIconType.SPARKLE,
-            knobColor = if (colors.isPureDark) PureWhite else colors.mint,
-            knobContentColor = if (colors.isPureDark) PureBlack else PixelInk,
+            knobColor = if (colors.isPureDark) colors.pureWhite else colors.mint,
+            knobContentColor = if (colors.isPureDark) colors.pureBlack else PixelInk,
             ambientPhase = ambientPhase,
             onTriggered = onFinish,
             modifier = Modifier.testTag("onboarding_finish_btn")
@@ -1469,15 +1469,15 @@ private fun OnboardingThemePreviewTile(
 
     val tileBg by animateColorAsState(
         targetValue = when {
-            colors.isPureDark -> if (selected) PureWhite else PureBlack
+            colors.isPureDark -> if (selected) colors.pureWhite else colors.pureBlack
             selected -> colors.cyanLight
             else -> colors.surfaceCard
         },
         animationSpec = tween(180),
         label = "onboard_theme_tile_bg"
     )
-    val tileFg = if (colors.isPureDark && selected) PureBlack else colors.ink
-    val subFg = if (colors.isPureDark && selected) PureBlack else colors.mutedText
+    val tileFg = if (colors.isPureDark && selected) colors.pureBlack else colors.ink
+    val subFg = if (colors.isPureDark && selected) colors.pureBlack else colors.mutedText
     val selectedPop by animateFloatAsState(
         targetValue = if (selected) 1.02f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
@@ -1572,20 +1572,20 @@ private fun OnboardingThemePreviewTile(
                             )
                         }
                         AppThemeMode.PURE_DARK -> {
-                            drawRect(PureBlack)
+                            drawRect(colors.pureBlack)
                             // Monochrome pixel checkerboard strip at top
                             for (c in 0..8) {
                                 if (c % 2 == 0) {
-                                    drawRect(PureWhite, Offset(c * px * 2f, 0f), Size(px * 2f, px * 1.5f))
+                                    drawRect(colors.pureWhite, Offset(c * px * 2f, 0f), Size(px * 2f, px * 1.5f))
                                 }
                             }
                             drawRect(
-                                PureWhite,
+                                colors.pureWhite,
                                 topLeft = Offset(size.width * 0.14f, size.height * 0.36f),
                                 size = Size(size.width * 0.72f, size.height * 0.48f)
                             )
                             drawRect(
-                                PureBlack,
+                                colors.pureBlack,
                                 topLeft = Offset(size.width * 0.22f, size.height * 0.52f),
                                 size = Size(size.width * 0.48f, size.height * 0.16f)
                             )
@@ -1636,8 +1636,8 @@ private fun OnboardingThemePreviewTile(
                         type = icon,
                         contentDescription = null,
                         tint = when {
-                            colors.isPureDark && selected -> PureBlack
-                            colors.isPureDark -> PureWhite
+                            colors.isPureDark && selected -> colors.pureBlack
+                            colors.isPureDark -> colors.pureWhite
                             selected -> colors.cyan
                             else -> colors.mutedText
                         },
@@ -1669,7 +1669,7 @@ private fun OnboardingThemePreviewTile(
                     PixelIcon(
                         type = PixelIconType.CHECK_CIRCLE,
                         contentDescription = null,
-                        tint = if (colors.isPureDark) PureBlack else colors.cyan,
+                        tint = if (colors.isPureDark) colors.pureBlack else colors.cyan,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1735,10 +1735,10 @@ private fun PixelSlideActionBar(
                 .fillMaxWidth()
                 .height(trackHeight)
                 .clip(trackShape)
-                .background(PureBlack)
+                .background(colors.pureBlack)
                 .border(
                     width = 2.5.dp,
-                    color = if (colors.isPureDark) PureWhite else colors.border,
+                    color = if (colors.isPureDark) colors.pureWhite else colors.border,
                     shape = trackShape
                 )
                 .padding(trackPadding)
@@ -1759,7 +1759,7 @@ private fun PixelSlideActionBar(
                         val cell = 3.5.dp.toPx()
                         val knobPx = with(density) { knobWidth.toPx() }
                         val targetLeft = if (isRtl) 0f else size.width - knobPx
-                        val targetAccent = if (colors.isPureDark) PureWhite else knobColor
+                        val targetAccent = if (colors.isPureDark) colors.pureWhite else knobColor
 
                         // Empty dashed landing slot at the end of the black track
                         drawRoundRect(
@@ -1813,7 +1813,7 @@ private fun PixelSlideActionBar(
                             Text(
                                 text = hintText,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = PureWhite.copy(alpha = hintAlpha),
+                                color = colors.pureWhite.copy(alpha = hintAlpha),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
@@ -1848,7 +1848,7 @@ private fun PixelSlideActionBar(
                             }
                             .clip(knobShape)
                             .background(knobColor)
-                            .border(2.dp, PureWhite.copy(alpha = 0.88f), knobShape)
+                            .border(2.dp, colors.pureWhite.copy(alpha = 0.88f), knobShape)
                             .pointerInput(maxTravelPx, isRtl) {
                                 detectTapGestures(
                                     onTap = {

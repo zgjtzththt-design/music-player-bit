@@ -148,7 +148,7 @@ fun CreateOrEditPlaylistDialog(
                                 type = pixelIconType,
                                 contentDescription = null,
                                 tint = when {
-                                    colors.isPureDark -> if (isSelected) PureBlack else PureWhite
+                                    colors.isPureDark -> if (isSelected) colors.pureBlack else colors.pureWhite
                                     isSelected -> Color.White
                                     else -> colors.ink
                                 },
@@ -360,16 +360,16 @@ fun PickSongsForPlaylistDialog(
                     val inPlaylist = track.id in existingTrackIds
                     val rowRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.96f)
                     val rowBg = when {
-                        colors.isPureDark -> if (inPlaylist) PureWhite else PureBlack
+                        colors.isPureDark -> if (inPlaylist) colors.pureWhite else colors.pureBlack
                         inPlaylist -> colors.cyanLight
                         else -> colors.surfaceCard
                     }
                     val rowFg = when {
-                        colors.isPureDark -> if (inPlaylist) PureBlack else PureWhite
+                        colors.isPureDark -> if (inPlaylist) colors.pureBlack else colors.pureWhite
                         else -> colors.ink
                     }
                     val rowSub = when {
-                        colors.isPureDark -> if (inPlaylist) PureBlack else PureWhite
+                        colors.isPureDark -> if (inPlaylist) colors.pureBlack else colors.pureWhite
                         else -> colors.mutedText
                     }
                     val blurTap = LocalBlurTapEffect.current
