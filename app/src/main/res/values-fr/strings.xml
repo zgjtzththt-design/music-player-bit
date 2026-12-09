@@ -247,4 +247,14 @@
     <string name="fx_vibe_chill">Détente</string>
     <string name="fx_vibe_turbo">Turbo</string>
     <string name="fx_reset_btn">Réinitialiser</string>
+
+    <!-- Soft Pixel About & Easter Egg -->
+    <string name="about_version_tap_more_format">Encore %1$d appuis</string>
+    <string name="about_version_tap_one">Plus qu’1 appui !</string>
+    <string name="about_easter_badge">ŒUF PIXEL SECRET</string>
+    <string name="about_easter_title_hatching">Éclosion en cours…</string>
+    <string name="about_easter_title_hatched">PixelPoussin s’éveille !</string>
+    <string name="about_easter_subtitle">Vous avez trouvé le secret 8-bit de xhyper en v1.0. Touchez la scène pour danser !</string>
+    <string name="about_easter_combo_format">RYTHME x%1$d</string>
+    <string name="about_easter_replay">Rééclore</string>
 </resources>

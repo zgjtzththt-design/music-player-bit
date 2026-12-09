@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -10,6 +12,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,49 +30,57 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.components.LocalBlurTapEffect
 import com.example.ui.components.PixelBadge
-import com.example.ui.components.PixelCard
 import com.example.ui.components.PixelEntranceBox
 import com.example.ui.components.PixelEqualizerBars
 import com.example.ui.components.PixelIcon
 import com.example.ui.components.PixelIconType
+import com.example.ui.components.performPixelTapHaptic
+import com.example.ui.components.performPixelTickHaptic
 import com.example.ui.components.pixelTapGlow
 import com.example.ui.components.pureMonochromeColorFilter
 import com.example.ui.components.rememberPixelRecoilState
@@ -74,14 +88,26 @@ import com.example.ui.theme.DarkCoral
 import com.example.ui.theme.DarkCyan
 import com.example.ui.theme.DarkMint
 import com.example.ui.theme.DarkYellow
+import com.example.ui.theme.PixelCoral
+import com.example.ui.theme.PixelCoralLight
+import com.example.ui.theme.PixelCyan
+import com.example.ui.theme.PixelCyanLight
 import com.example.ui.theme.PixelInk
+import com.example.ui.theme.PixelLavender
+import com.example.ui.theme.PixelLavenderLight
+import com.example.ui.theme.PixelMint
+import com.example.ui.theme.PixelMintLight
 import com.example.ui.theme.PixelTheme
+import com.example.ui.theme.PixelYellow
 import com.example.ui.theme.PureBlack
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SilkscreenFontFamily
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
+
+private const val EASTER_EGG_REQUIRED_TAPS = 5
 
 @Composable
 fun AboutAppContent(
@@ -89,41 +115,55 @@ fun AboutAppContent(
 ) {
     val colors = PixelTheme.colors
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     val blurTap = LocalBlurTapEffect.current
 
-    val infiniteTransition = rememberInfiniteTransition(label = "about_stage_anim")
+    val infiniteTransition = rememberInfiniteTransition(label = "soft_about_anim")
     val wavePhase by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 6.28318f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3000, easing = LinearEasing),
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "about_wave"
+        label = "soft_wave"
     )
     val floatBob by infiniteTransition.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
+        initialValue = -4.5f,
+        targetValue = 4.5f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1650, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "about_bob"
+        label = "soft_bob"
     )
-    val sparklePulse by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
+    val auraPulse by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = LinearEasing),
+            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "about_sparkle"
+        label = "soft_aura"
     )
 
     val burstAnim = remember { Animatable(0f) }
     var paletteShift by remember { mutableIntStateOf(0) }
 
-    fun triggerCartridgePulse() {
+    // Version 1.0 Repeated-Tap Easter Egg State
+    var versionTapCount by remember { mutableIntStateOf(0) }
+    var showEasterEgg by remember { mutableStateOf(false) }
+    val versionJiggle = remember { Animatable(0f) }
+
+    LaunchedEffect(versionTapCount) {
+        if (versionTapCount in 1 until EASTER_EGG_REQUIRED_TAPS) {
+            delay(2800L)
+            versionTapCount = 0
+        }
+    }
+
+    fun triggerHeroPulse() {
+        view.performPixelTapHaptic()
         paletteShift++
         scope.launch {
             burstAnim.snapTo(1f)
@@ -137,6 +177,28 @@ fun AboutAppContent(
         }
     }
 
+    fun handleVersionTap() {
+        val nextCount = versionTapCount + 1
+        if (nextCount >= EASTER_EGG_REQUIRED_TAPS) {
+            versionTapCount = 0
+            view.performPixelTapHaptic()
+            showEasterEgg = true
+        } else {
+            versionTapCount = nextCount
+            view.performPixelTickHaptic()
+            scope.launch {
+                versionJiggle.snapTo(if (nextCount % 2 == 0) 1f else -1f)
+                versionJiggle.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioHighBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
+            }
+        }
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -144,265 +206,329 @@ fun AboutAppContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Hero Retro Cartridge CRT Stage
+        // 1. Soft-Pixel Ambient Hero Showcase
         item {
             PixelEntranceBox(index = 0) {
-                val heroRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.97f)
-                val crtBg = if (colors.isPureDark) PureBlack else Color(0xFF0C1526)
-                val crtTopGlow = if (colors.isPureDark) PureBlack else Color(0xFF142642)
-                val cartridgeShellBg = if (colors.isPureDark) PureBlack else colors.surfaceCard
-                val shellShape = RoundedCornerShape(18.dp)
-                val crtShape = RoundedCornerShape(14.dp)
+                val heroRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.975f)
+                val heroShape = RoundedCornerShape(28.dp)
+
+                val heroBrush = when {
+                    colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                    colors.isDark -> Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF142138),
+                            Color(0xFF192946),
+                            Color(0xFF152538)
+                        )
+                    )
+                    else -> Brush.linearGradient(
+                        colors = listOf(
+                            PixelCyanLight.copy(alpha = 0.92f),
+                            PixelLavenderLight.copy(alpha = 0.88f),
+                            PixelMintLight.copy(alpha = 0.90f)
+                        )
+                    )
+                }
+
+                val heroBorderColor = when {
+                    colors.isPureDark -> PureWhite
+                    colors.isDark -> colors.cyan.copy(alpha = 0.34f)
+                    else -> Color.White.copy(alpha = 0.85f)
+                }
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("about_hero_cartridge")
-                        .pixelTapGlow(heroRecoil.pressDepth, blurTap, cornerRadius = 18.dp)
+                        .softPixelShadow(
+                            cornerRadius = 28.dp,
+                            glowColor = if (colors.isPureDark) PureWhite else colors.cyan,
+                            isPureDark = colors.isPureDark,
+                            alpha = if (colors.isPureDark) 0.25f else 0.16f
+                        )
+                        .pixelTapGlow(heroRecoil.pressDepth, blurTap, cornerRadius = 28.dp)
                         .graphicsLayer {
                             scaleX = heroRecoil.scale
                             scaleY = heroRecoil.scale
                         }
-                        .padding(end = 5.dp, bottom = 5.dp)
+                        .clip(heroShape)
+                        .background(heroBrush)
+                        .border(
+                            width = if (colors.isPureDark) 2.dp else 1.5.dp,
+                            color = heroBorderColor,
+                            shape = heroShape
+                        )
+                        .clickable(
+                            interactionSource = heroRecoil.interactionSource,
+                            indication = ripple(),
+                            onClick = { triggerHeroPulse() }
+                        )
+                        .padding(horizontal = 18.dp, vertical = 20.dp)
                 ) {
-                    // Hard pixel offset shadow
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .offset(x = 5.dp, y = 5.dp)
-                            .clip(shellShape)
-                            .background(colors.shadow)
-                    )
+                    // Ambient Soft-Pixel Clouds, Stars & Tap Burst Canvas
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val pastelStars = if (colors.isPureDark) {
+                            listOf(PureWhite)
+                        } else if (colors.isDark) {
+                            listOf(DarkCyan, DarkCoral, DarkYellow, DarkMint)
+                        } else {
+                            listOf(PixelCyan, PixelCoral, PixelLavender, PixelMint)
+                        }
+
+                        // Soft pixel clouds drifting gently
+                        val cloudColor = when {
+                            colors.isPureDark -> PureWhite.copy(alpha = 0.12f)
+                            colors.isDark -> Color.White.copy(alpha = 0.06f)
+                            else -> Color.White.copy(alpha = 0.65f)
+                        }
+                        val cloudDriftA = sin(wavePhase) * 8.dp.toPx()
+                        val cloudDriftB = cos(wavePhase) * 7.dp.toPx()
+                        drawSoftPixelCloud(
+                            topLeft = Offset(10.dp.toPx() + cloudDriftA, 22.dp.toPx()),
+                            unit = 5.dp.toPx(),
+                            color = cloudColor
+                        )
+                        drawSoftPixelCloud(
+                            topLeft = Offset(size.width - 78.dp.toPx() + cloudDriftB, size.height - 46.dp.toPx()),
+                            unit = 4.5.dp.toPx(),
+                            color = cloudColor
+                        )
+
+                        // Soft twinkling 4-point pixel sparkles
+                        val sparkles = listOf(
+                            0.12f to 0.34f,
+                            0.88f to 0.24f,
+                            0.18f to 0.78f,
+                            0.84f to 0.72f,
+                            0.28f to 0.16f,
+                            0.74f to 0.18f
+                        )
+                        sparkles.forEachIndexed { idx, (nx, ny) ->
+                            val px = nx * size.width
+                            val py = ny * size.height + sin(wavePhase + idx * 1.1f) * 2.5.dp.toPx()
+                            val tw = 0.32f + 0.68f * ((sin(wavePhase * 1.4f + idx * 1.3f) + 1f) * 0.5f)
+                            val unit = (2.2f + (idx % 2) * 0.8f).dp.toPx()
+                            val c = pastelStars[(idx + paletteShift) % pastelStars.size].copy(alpha = tw)
+                            drawRect(c, Offset(px - unit, py), Size(unit * 3f, unit))
+                            drawRect(c, Offset(px, py - unit), Size(unit, unit * 3f))
+                        }
+
+                        // Expanding soft pixel ripple on tap
+                        val burst = burstAnim.value
+                        if (burst > 0.02f) {
+                            val center = Offset(size.width / 2f, size.height * 0.44f)
+                            val radius = (1f - burst) * 116.dp.toPx() + 28.dp.toPx()
+                            val pSize = 5.dp.toPx()
+                            for (p in 0 until 12) {
+                                val angle = p * 0.5236f + paletteShift * 0.28f
+                                val px = center.x + cos(angle) * radius
+                                val py = center.y + sin(angle) * radius
+                                drawRect(
+                                    color = pastelStars[p % pastelStars.size].copy(alpha = burst),
+                                    topLeft = Offset(px, py),
+                                    size = Size(pSize, pSize)
+                                )
+                            }
+                        }
+                    }
 
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shellShape)
-                            .background(cartridgeShellBg)
-                            .border(2.5.dp, colors.border, shellShape)
-                            .clickable(
-                                interactionSource = heroRecoil.interactionSource,
-                                indication = ripple(),
-                                onClick = { triggerCartridgePulse() }
-                            )
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Top Cartridge Grip Ridges & Indicator LED
+                        // Top Soft Frosted Pill Badge
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    when {
+                                        colors.isPureDark -> PureBlack
+                                        colors.isDark -> Color.White.copy(alpha = 0.08f)
+                                        else -> Color.White.copy(alpha = 0.72f)
+                                    }
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(50)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .background(if (colors.isPureDark) PureWhite else DarkMint)
-                                        .border(1.dp, colors.border)
-                                )
-                                Text(
-                                    text = stringResource(R.string.tagline_arcade),
-                                    fontFamily = SilkscreenFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    color = colors.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                repeat(4) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 12.dp, height = 5.dp)
-                                            .background(colors.border)
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        if (colors.isPureDark) PureWhite
+                                        else colors.mint.copy(alpha = 0.55f + 0.45f * auraPulse)
                                     )
-                                }
-                            }
+                            )
+                            Text(
+                                text = stringResource(R.string.tagline_arcade),
+                                fontFamily = SilkscreenFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = colors.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
-                        // Inner CRT Holographic Viewport
+                        // Soft Levitating PixelBeat Emblem with Breathing Halo
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(crtShape)
-                                .background(Brush.verticalGradient(listOf(crtTopGlow, crtBg)))
-                                .border(2.dp, colors.border, crtShape)
-                                .padding(horizontal = 16.dp, vertical = 20.dp),
+                                .size(96.dp)
+                                .graphicsLayer {
+                                    translationY = floatBob - burstAnim.value * 10f
+                                    val tapScale = 1f + burstAnim.value * 0.11f
+                                    scaleX = tapScale
+                                    scaleY = tapScale
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            // Animated Starfield, Burst Particles & CRT Scanlines
-                            Canvas(modifier = Modifier.matchParentSize()) {
-                                val step = 8.dp.toPx()
-                                var y = 0f
-                                while (y < size.height) {
-                                    drawRect(
-                                        color = Color.White.copy(alpha = if (colors.isPureDark) 0.05f else 0.03f),
-                                        topLeft = Offset(0f, y),
-                                        size = Size(size.width, 1.5.dp.toPx())
+                            Box(
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .background(
+                                        if (colors.isPureDark) PureWhite.copy(alpha = 0.14f)
+                                        else colors.cyan.copy(alpha = 0.14f * auraPulse)
                                     )
-                                    y += step
-                                }
-
-                                // Twinkling 8-bit pixel stars
-                                val starPositions = listOf(
-                                    0.10f to 0.16f,
-                                    0.86f to 0.18f,
-                                    0.16f to 0.78f,
-                                    0.88f to 0.74f,
-                                    0.30f to 0.14f,
-                                    0.72f to 0.24f
-                                )
-                                val starColors = if (colors.isPureDark) {
-                                    listOf(PureWhite)
-                                } else {
-                                    listOf(DarkCyan, DarkYellow, DarkCoral, DarkMint)
-                                }
-                                starPositions.forEachIndexed { idx, (nx, ny) ->
-                                    val px = nx * size.width
-                                    val py = ny * size.height
-                                    val s = (2.2f + (idx % 2) * 1f).dp.toPx()
-                                    val tw = (0.35f + 0.65f * ((sin(wavePhase + idx * 1.4f) + 1f) * 0.5f))
-                                    val c = starColors[(idx + paletteShift) % starColors.size].copy(alpha = tw)
-                                    drawRect(c, Offset(px - s, py), Size(s * 3f, s))
-                                    drawRect(c, Offset(px, py - s), Size(s, s * 3f))
-                                }
-
-                                // Tap burst radial pixel ring
-                                val burst = burstAnim.value
-                                if (burst > 0.02f) {
-                                    val center = Offset(size.width / 2f, size.height * 0.42f)
-                                    val radius = (1f - burst) * 110.dp.toPx() + 26.dp.toPx()
-                                    val particleSize = 4.dp.toPx()
-                                    for (p in 0 until 10) {
-                                        val angle = p * 0.6283f + paletteShift * 0.3f
-                                        val px = center.x + cos(angle) * radius
-                                        val py = center.y + sin(angle) * radius
-                                        drawRect(
-                                            color = starColors[p % starColors.size].copy(alpha = burst),
-                                            topLeft = Offset(px, py),
-                                            size = Size(particleSize, particleSize)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(
+                                        if (colors.isPureDark) PureBlack
+                                        else if (colors.isDark) Color(0xFF1F2F4C)
+                                        else PureWhite
+                                    )
+                                    .border(
+                                        width = if (colors.isPureDark) 2.dp else 1.5.dp,
+                                        color = if (colors.isPureDark) PureWhite else colors.cyan.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(22.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                // Floating App Icon Cartridge Emblem
-                                Box(
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_pixelbeat_fg_1796560329093),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    contentScale = ContentScale.Crop,
+                                    colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,
                                     modifier = Modifier
-                                        .graphicsLayer {
-                                            translationY = floatBob - burstAnim.value * 12f
-                                            val tapScale = 1f + burstAnim.value * 0.12f
-                                            scaleX = tapScale
-                                            scaleY = tapScale
-                                        }
-                                        .size(86.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(if (colors.isPureDark) PureBlack else Color(0xFF182A46))
-                                        .border(
-                                            width = 3.dp,
-                                            color = if (colors.isPureDark) PureWhite else DarkCyan,
-                                            shape = RoundedCornerShape(18.dp)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.ic_pixelbeat_fg_1796560329093),
-                                        contentDescription = stringResource(R.string.app_name),
-                                        contentScale = ContentScale.Crop,
-                                        colorFilter = if (colors.isPureDark) pureMonochromeColorFilter() else null,
-                                        modifier = Modifier
-                                            .size(66.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                    )
-                                }
-
-                                // Kinetic Wave Wordmark
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    val letters = "PIXELBEAT"
-                                    val crtPalette = if (colors.isPureDark) {
-                                        listOf(PureWhite)
-                                    } else {
-                                        listOf(
-                                            PureWhite,
-                                            DarkCyan,
-                                            PureWhite,
-                                            DarkCoral,
-                                            DarkYellow,
-                                            PureWhite,
-                                            DarkMint,
-                                            DarkCyan,
-                                            DarkCoral
-                                        )
-                                    }
-                                    Row(
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        letters.forEachIndexed { idx, ch ->
-                                            val w = sin(wavePhase - idx * 0.55f)
-                                            Text(
-                                                text = ch.toString(),
-                                                fontFamily = SilkscreenFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 24.sp,
-                                                color = crtPalette[(idx + paletteShift) % crtPalette.size],
-                                                modifier = Modifier
-                                                    .graphicsLayer {
-                                                        translationY = w * 4f - burstAnim.value * 8f
-                                                    }
-                                                    .padding(horizontal = 0.5.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Live Equalizer + Tap Hint
-                                PixelEqualizerBars(
-                                    isPlaying = true,
-                                    barCount = 9,
-                                    modifier = Modifier.size(width = 110.dp, height = 22.dp)
-                                )
-
-                                Text(
-                                    text = stringResource(R.string.about_tap_stage_hint),
-                                    fontFamily = SilkscreenFontFamily,
-                                    fontSize = 10.sp,
-                                    color = if (colors.isPureDark) PureWhite.copy(alpha = sparklePulse) else DarkCyan.copy(alpha = 0.7f + 0.3f * sparklePulse),
-                                    textAlign = TextAlign.Center
+                                        .size(62.dp)
+                                        .clip(RoundedCornerShape(16.dp))
                                 )
                             }
                         }
+
+                        // Soft Kinetic Wave PIXELBEAT Wordmark
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            val letters = "PIXELBEAT"
+                            val wordmarkPalette = when {
+                                colors.isPureDark -> listOf(PureWhite)
+                                colors.isDark -> listOf(PureWhite, DarkCyan, DarkMint, DarkYellow, DarkCoral)
+                                else -> listOf(PixelInk, PixelCyan, PixelLavender, PixelCoral, PixelMint)
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                letters.forEachIndexed { idx, ch ->
+                                    val w = sin(wavePhase - idx * 0.52f)
+                                    Text(
+                                        text = ch.toString(),
+                                        fontFamily = SilkscreenFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 24.sp,
+                                        color = wordmarkPalette[(idx + paletteShift) % wordmarkPalette.size],
+                                        modifier = Modifier
+                                            .graphicsLayer {
+                                                translationY = w * 3.5f - burstAnim.value * 7f
+                                            }
+                                            .padding(horizontal = 0.5.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        PixelEqualizerBars(
+                            isPlaying = true,
+                            barCount = 11,
+                            modifier = Modifier.size(width = 120.dp, height = 20.dp)
+                        )
+
+                        Text(
+                            text = stringResource(R.string.about_tap_stage_hint),
+                            fontFamily = SilkscreenFontFamily,
+                            fontSize = 10.sp,
+                            color = if (colors.isPureDark) PureWhite.copy(alpha = 0.85f) else colors.mutedText,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
         }
 
-        // 2. Highlight Showcase: Version 1.0 & By xhyper
+        // 2. Soft-Pixel Highlight Cards: Version 1.0 (Easter Egg Trigger) & Created By xhyper
         item {
             PixelEntranceBox(index = 1) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Version 1.0 Card
-                    PixelCard(
+                    // Version 1.0 Interactive Card (5 rapid taps -> Pixel Easter Egg!)
+                    val versionRecoil = rememberPixelRecoilState(enabled = true, pressedScale = 0.95f)
+                    val versionShape = RoundedCornerShape(22.dp)
+                    val versionBg = when {
+                        colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                        colors.isDark -> Brush.linearGradient(listOf(Color(0xFF163245), Color(0xFF152033)))
+                        else -> Brush.linearGradient(listOf(PixelCyanLight, Color(0xFFFFFFFF)))
+                    }
+                    val versionBorder by animateColorAsState(
+                        targetValue = when {
+                            colors.isPureDark -> PureWhite
+                            versionTapCount > 0 -> colors.cyan
+                            else -> colors.cyan.copy(alpha = 0.38f)
+                        },
+                        animationSpec = tween(200),
+                        label = "version_border"
+                    )
+
+                    Box(
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("about_version_card"),
-                        containerColor = if (colors.isPureDark) PureBlack else colors.cyanLight,
-                        borderColor = if (colors.isPureDark) PureWhite else colors.cyan,
-                        borderWidth = 2.5.dp,
-                        shadowOffset = 4.dp,
-                        contentPadding = PaddingValues(14.dp)
+                            .testTag("about_version_card")
+                            .softPixelShadow(
+                                cornerRadius = 22.dp,
+                                glowColor = if (colors.isPureDark) PureWhite else colors.cyan,
+                                isPureDark = colors.isPureDark,
+                                alpha = if (versionTapCount > 0) 0.24f else 0.12f
+                            )
+                            .pixelTapGlow(versionRecoil.pressDepth, blurTap, cornerRadius = 22.dp)
+                            .graphicsLayer {
+                                scaleX = versionRecoil.scale
+                                scaleY = versionRecoil.scale
+                                rotationZ = versionJiggle.value * 3.5f
+                            }
+                            .minimumInteractiveComponentSize()
+                            .clip(versionShape)
+                            .background(versionBg)
+                            .border(
+                                width = if (colors.isPureDark || versionTapCount > 0) 2.dp else 1.5.dp,
+                                color = versionBorder,
+                                shape = versionShape
+                            )
+                            .clickable(
+                                interactionSource = versionRecoil.interactionSource,
+                                indication = ripple(),
+                                onClick = { handleVersionTap() }
+                            )
+                            .padding(14.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -428,6 +554,7 @@ fun AboutAppContent(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+
                             Text(
                                 text = stringResource(R.string.about_version_value),
                                 fontFamily = SilkscreenFontFamily,
@@ -436,24 +563,78 @@ fun AboutAppContent(
                                 color = colors.ink,
                                 maxLines = 1
                             )
-                            PixelBadge(
-                                text = stringResource(R.string.about_release_tag),
-                                containerColor = if (colors.isPureDark) PureWhite else colors.surfaceCard,
-                                contentColor = if (colors.isPureDark) PureBlack else colors.ink
-                            )
+
+                            if (versionTapCount == 0) {
+                                PixelBadge(
+                                    text = stringResource(R.string.about_release_tag),
+                                    containerColor = if (colors.isPureDark) PureWhite else colors.surfaceCard,
+                                    contentColor = if (colors.isPureDark) PureBlack else colors.ink
+                                )
+                            } else {
+                                val remaining = (EASTER_EGG_REQUIRED_TAPS - versionTapCount).coerceAtLeast(1)
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    // 5 Soft Pixel Progress Dots
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        repeat(EASTER_EGG_REQUIRED_TAPS) { step ->
+                                            val filled = step < versionTapCount
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(width = 10.dp, height = 6.dp)
+                                                    .clip(RoundedCornerShape(3.dp))
+                                                    .background(
+                                                        when {
+                                                            colors.isPureDark -> if (filled) PureWhite else PureWhite.copy(alpha = 0.25f)
+                                                            filled -> colors.cyan
+                                                            else -> colors.border.copy(alpha = 0.16f)
+                                                        }
+                                                    )
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = if (remaining == 1) {
+                                            stringResource(R.string.about_version_tap_one)
+                                        } else {
+                                            stringResource(R.string.about_version_tap_more_format, remaining)
+                                        },
+                                        fontFamily = SilkscreenFontFamily,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (colors.isPureDark) PureWhite else colors.cyan,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    // Created By xhyper Card
-                    PixelCard(
+                    // Created By xhyper Soft-Pixel Card
+                    val creatorShape = RoundedCornerShape(22.dp)
+                    val creatorBg = when {
+                        colors.isPureDark -> Brush.verticalGradient(listOf(PureBlack, PureBlack))
+                        colors.isDark -> Brush.linearGradient(listOf(Color(0xFF391D2A), Color(0xFF1A1F33)))
+                        else -> Brush.linearGradient(listOf(PixelCoralLight, PixelLavenderLight.copy(alpha = 0.65f)))
+                    }
+
+                    Box(
                         modifier = Modifier
                             .weight(1.15f)
-                            .testTag("about_creator_card"),
-                        containerColor = if (colors.isPureDark) PureBlack else colors.coralLight,
-                        borderColor = if (colors.isPureDark) PureWhite else colors.coral,
-                        borderWidth = 2.5.dp,
-                        shadowOffset = 4.dp,
-                        contentPadding = PaddingValues(14.dp)
+                            .testTag("about_creator_card")
+                            .softPixelShadow(
+                                cornerRadius = 22.dp,
+                                glowColor = if (colors.isPureDark) PureWhite else colors.coral,
+                                isPureDark = colors.isPureDark,
+                                alpha = 0.12f
+                            )
+                            .clip(creatorShape)
+                            .background(creatorBg)
+                            .border(
+                                width = if (colors.isPureDark) 2.dp else 1.5.dp,
+                                color = if (colors.isPureDark) PureWhite else colors.coral.copy(alpha = 0.36f),
+                                shape = creatorShape
+                            )
+                            .padding(14.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -501,7 +682,7 @@ fun AboutAppContent(
             }
         }
 
-        // 3. 8-Bit Spec Grid
+        // 3. Soft-Pixel Spec Bento Grid (2x2)
         item {
             PixelEntranceBox(index = 2) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -509,7 +690,7 @@ fun AboutAppContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        AboutSpecTile(
+                        SoftAboutSpecTile(
                             icon = PixelIconType.MUSIC_NOTE,
                             label = stringResource(R.string.about_spec_engine_label),
                             value = stringResource(R.string.about_spec_engine_val),
@@ -519,9 +700,10 @@ fun AboutAppContent(
                                 colors.isDark -> colors.yellow
                                 else -> PixelInk
                             },
+                            glowAccent = if (colors.isPureDark) PureWhite else colors.yellow,
                             modifier = Modifier.weight(1f)
                         )
-                        AboutSpecTile(
+                        SoftAboutSpecTile(
                             icon = PixelIconType.CLOUD_DONE,
                             label = stringResource(R.string.about_spec_offline_label),
                             value = stringResource(R.string.about_spec_offline_val),
@@ -531,6 +713,7 @@ fun AboutAppContent(
                                 colors.isDark -> colors.mint
                                 else -> PixelInk
                             },
+                            glowAccent = if (colors.isPureDark) PureWhite else colors.mint,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -538,7 +721,7 @@ fun AboutAppContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        AboutSpecTile(
+                        SoftAboutSpecTile(
                             icon = PixelIconType.PALETTE,
                             label = stringResource(R.string.about_spec_themes_label),
                             value = stringResource(R.string.about_spec_themes_val),
@@ -548,9 +731,10 @@ fun AboutAppContent(
                                 colors.isDark -> colors.coral
                                 else -> PixelInk
                             },
+                            glowAccent = if (colors.isPureDark) PureWhite else colors.coral,
                             modifier = Modifier.weight(1f)
                         )
-                        AboutSpecTile(
+                        SoftAboutSpecTile(
                             icon = PixelIconType.LANGUAGE,
                             label = stringResource(R.string.about_spec_lang_label),
                             value = stringResource(R.string.about_spec_lang_val),
@@ -560,6 +744,7 @@ fun AboutAppContent(
                                 colors.isDark -> colors.cyan
                                 else -> PixelInk
                             },
+                            glowAccent = if (colors.isPureDark) PureWhite else colors.cyan,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -567,18 +752,35 @@ fun AboutAppContent(
             }
         }
 
-        // 4. Footer Cartridge Stamp
+        // 4. Soft Pixel Footer Pill
         item {
             PixelEntranceBox(index = 3) {
-                Box(
+                val footerShape = RoundedCornerShape(18.dp)
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (colors.isPureDark) PureBlack else colors.creamSurface)
-                        .border(2.dp, colors.border, RoundedCornerShape(12.dp))
+                        .clip(footerShape)
+                        .background(
+                            if (colors.isPureDark) PureBlack
+                            else colors.surfaceCard.copy(alpha = 0.92f)
+                        )
+                        .border(
+                            width = if (colors.isPureDark) 2.dp else 1.2.dp,
+                            color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                            shape = footerShape
+                        )
                         .padding(vertical = 12.dp, horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    PixelIcon(
+                        type = PixelIconType.HEART_FILLED,
+                        contentDescription = null,
+                        tint = if (colors.isPureDark) PureWhite else colors.coral.copy(alpha = 0.55f + 0.45f * auraPulse),
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(14.dp)
+                    )
                     Text(
                         text = stringResource(R.string.about_footer_stamp),
                         fontFamily = SilkscreenFontFamily,
@@ -593,23 +795,46 @@ fun AboutAppContent(
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
     }
+
+    AnimatedVisibility(
+        visible = showEasterEgg,
+        enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.9f),
+        exit = fadeOut(tween(150)) + scaleOut(targetScale = 0.94f)
+    ) {
+        if (showEasterEgg) {
+            PixelEasterEggDialog(onDismiss = { showEasterEgg = false })
+        }
+    }
 }
 
 @Composable
-private fun AboutSpecTile(
+private fun SoftAboutSpecTile(
     icon: PixelIconType,
     label: String,
     value: String,
     accentBg: Color,
     accentFg: Color,
+    glowAccent: Color,
     modifier: Modifier = Modifier
 ) {
     val colors = PixelTheme.colors
-    PixelCard(
-        modifier = modifier,
-        containerColor = if (colors.isPureDark) PureBlack else colors.surfaceCard,
-        shadowOffset = 3.dp,
-        contentPadding = PaddingValues(12.dp)
+    val tileShape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = modifier
+            .softPixelShadow(
+                cornerRadius = 20.dp,
+                glowColor = glowAccent,
+                isPureDark = colors.isPureDark,
+                alpha = 0.08f
+            )
+            .clip(tileShape)
+            .background(if (colors.isPureDark) PureBlack else colors.surfaceCard)
+            .border(
+                width = if (colors.isPureDark) 2.dp else 1.2.dp,
+                color = if (colors.isPureDark) PureWhite else colors.border.copy(alpha = 0.14f),
+                shape = tileShape
+            )
+            .padding(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -618,10 +843,14 @@ private fun AboutSpecTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(accentBg)
-                    .border(1.5.dp, colors.border, RoundedCornerShape(8.dp)),
+                    .border(
+                        width = 1.dp,
+                        color = if (colors.isPureDark) PureWhite else glowAccent.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(12.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 PixelIcon(
@@ -652,5 +881,48 @@ private fun AboutSpecTile(
                 )
             }
         }
+    }
+}
+
+private fun Modifier.softPixelShadow(
+    cornerRadius: Dp,
+    glowColor: Color,
+    isPureDark: Boolean,
+    alpha: Float = 0.14f
+): Modifier = this.drawBehind {
+    val rad = cornerRadius.toPx()
+    if (isPureDark) {
+        drawRoundRect(
+            color = PureWhite.copy(alpha = 0.25f),
+            topLeft = Offset(3.dp.toPx(), 4.dp.toPx()),
+            size = size,
+            cornerRadius = CornerRadius(rad, rad)
+        )
+    } else {
+        drawRoundRect(
+            color = glowColor.copy(alpha = alpha),
+            topLeft = Offset(0f, 5.dp.toPx()),
+            size = Size(size.width, size.height + 2.dp.toPx()),
+            cornerRadius = CornerRadius(rad + 2.dp.toPx(), rad + 2.dp.toPx())
+        )
+    }
+}
+
+private fun DrawScope.drawSoftPixelCloud(
+    topLeft: Offset,
+    unit: Float,
+    color: Color
+) {
+    val blocks = listOf(
+        2 to 0, 3 to 0, 4 to 0, 5 to 0,
+        1 to 1, 2 to 1, 3 to 1, 4 to 1, 5 to 1, 6 to 1, 7 to 1,
+        0 to 2, 1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 2, 7 to 2, 8 to 2
+    )
+    blocks.forEach { (cx, cy) ->
+        drawRect(
+            color = color,
+            topLeft = Offset(topLeft.x + cx * unit, topLeft.y + cy * unit),
+            size = Size(unit + 0.5f, unit + 0.5f)
+        )
     }
 }

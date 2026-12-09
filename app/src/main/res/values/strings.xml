@@ -247,4 +247,14 @@
     <string name="fx_vibe_chill">Chill</string>
     <string name="fx_vibe_turbo">Turbo</string>
     <string name="fx_reset_btn">Reset</string>
+
+    <!-- Soft Pixel About & Easter Egg -->
+    <string name="about_version_tap_more_format">%1$d more taps</string>
+    <string name="about_version_tap_one">1 tap left!</string>
+    <string name="about_easter_badge">SECRET PIXEL EGG</string>
+    <string name="about_easter_title_hatching">Cracking the egg…</string>
+    <string name="about_easter_title_hatched">PixelChick Awakens!</string>
+    <string name="about_easter_subtitle">You unlocked xhyper’s hidden 8-bit groove in v1.0. Tap the stage to dance!</string>
+    <string name="about_easter_combo_format">GROOVE x%1$d</string>
+    <string name="about_easter_replay">Hatch Again</string>
 </resources>

@@ -247,4 +247,14 @@
     <string name="fx_vibe_chill">Suave</string>
     <string name="fx_vibe_turbo">Turbo</string>
     <string name="fx_reset_btn">Restablecer</string>
+
+    <!-- Soft Pixel About & Easter Egg -->
+    <string name="about_version_tap_more_format">%1$d toques más</string>
+    <string name="about_version_tap_one">¡1 toque más!</string>
+    <string name="about_easter_badge">HUEVO PÍXEL SECRETO</string>
+    <string name="about_easter_title_hatching">Abriendo el huevo…</string>
+    <string name="about_easter_title_hatched">¡Despierta PixelPollito!</string>
+    <string name="about_easter_subtitle">Descubriste el secreto 8-bit de xhyper en v1.0. ¡Toca el escenario para bailar!</string>
+    <string name="about_easter_combo_format">RITMO x%1$d</string>
+    <string name="about_easter_replay">Abrir de nuevo</string>
 </resources>

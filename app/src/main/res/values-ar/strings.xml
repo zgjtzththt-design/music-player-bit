@@ -247,4 +247,14 @@
     <string name="fx_vibe_chill">هادئ</string>
     <string name="fx_vibe_turbo">تيربو</string>
     <string name="fx_reset_btn">إعادة ضبط</string>
+
+    <!-- Soft Pixel About & Easter Egg -->
+    <string name="about_version_tap_more_format">باقي %1$d ضغطات</string>
+    <string name="about_version_tap_one">ضغطة واحدة متبقية!</string>
+    <string name="about_easter_badge">بيضة فصح سرية</string>
+    <string name="about_easter_title_hatching">جارٍ تفقيس البيضة…</string>
+    <string name="about_easter_title_hatched">استيقظ كتكوت البكسل!</string>
+    <string name="about_easter_subtitle">اكتشفت مفاجأة xhyper المخفية في الإصدار 1.0. اضغط على المسرح ليرقص!</string>
+    <string name="about_easter_combo_format">إيقاع ×%1$d</string>
+    <string name="about_easter_replay">أعد التفقيس</string>
 </resources>
