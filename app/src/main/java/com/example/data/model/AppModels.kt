@@ -88,3 +88,4 @@ data class AudioFxConfig(
     val isEqActive: Boolean
         get() = enabled && (preset != AudioEqPreset.NORMAL || bassBoostStrength > 20 || bandLevelsMb.any { kotlin.math.abs(it) > 20 })
 }
+
